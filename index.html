@@ -75,8 +75,7 @@
   </div>
   <nav class="tabs">
     <a href="#share" class="active">Share</a>
-    <a href="#messages">Messages</a>
-    <a href="#wall">Photo wall</a>
+    <a href="#wall">Celebration wall</a>
   </nav>
 </div>
 <header>
@@ -86,7 +85,7 @@
     <p>Mitchelle just graduated! Share your favorite photos of her, or with her, leave her a congratulation message, and help fill her graduation wall. She can download every picture straight to her phone.</p>
     <div class="hero-actions">
       <a class="gold" href="#share">📸 Add your photo</a>
-      <a class="ghost" href="#messages">💌 Leave a message</a>
+      <a class="ghost" href="#messages-form">💌 Leave a message</a>
     </div>
   </div>
 </header>
@@ -121,19 +120,12 @@
     <div id="wishStatus" role="status" style="text-align:center;margin-top:12px;font-size:15px;min-height:20px;"></div>
   </section>
 
-  <div class="wall-head" id="messages">
-    <h2>Congratulation Messages for Mitchelle</h2>
-    <span id="wishCount"></span>
-  </div>
-  <div class="wishes" id="wishes"></div>
-  <div class="empty" id="wishEmpty">No messages yet. Be the first to congratulate Mitchelle! 🎉</div>
-
   <div class="wall-head" id="wall">
-    <h2>Mitchelle's Graduation Wall</h2>
+    <h2>Mitchelle's Celebration Wall 🎓</h2>
     <span id="count"></span>
   </div>
   <div class="grid" id="grid"></div>
-  <div class="empty" id="empty">No photos yet. Be the first to share one for Mitchelle! 💖</div>
+  <div class="empty" id="empty">Nothing on the wall yet. Be the first to share a photo or leave Mitchelle a congratulation message! 🎉</div>
 </main>
 <footer>Made with love for Mitchelle's graduation 🎓</footer>
 
@@ -227,13 +219,32 @@ async function fetchImage(id) {
 
 async function loadWall() {
   try {
-    const res = await fetch('/api/photos', { cache: 'no-store' });
-    const data = await res.json();
-    const photos = data.photos || [];
-    document.getElementById('statPhotos').textContent = photos.length; updateTop(); countEl.textContent = photos.length ? photos.length + (photos.length === 1 ? ' photo' : ' photos') + ' shared with love' : '';
-    empty.style.display = photos.length ? 'none' : 'block';
+    const [photoRes, wishRes] = await Promise.all([
+      fetch('/api/photos', { cache: 'no-store' }),
+      fetch('/api/wishes', { cache: 'no-store' })
+    ]);
+    const photos = (await photoRes.json()).photos || [];
+    const wishes = (await wishRes.json()).wishes || [];
+    document.getElementById('statPhotos').textContent = photos.length;
+    document.getElementById('statWishes').textContent = wishes.length;
+    updateTop();
+    const items = [
+      ...photos.map(x => ({ kind: 'photo', ...x })),
+      ...wishes.map(x => ({ kind: 'wish', ...x }))
+    ].sort((a, b) => b.created_at - a.created_at);
+    countEl.textContent = items.length ? items.length + (items.length === 1 ? ' post' : ' posts') + ' shared with love' : '';
+    empty.style.display = items.length ? 'none' : 'block';
     grid.textContent = '';
-    for (const p of photos) {
+    for (const item of items) {
+      if (item.kind === 'wish') {
+        const card = document.createElement('div'); card.className = 'wish';
+        const msg = document.createElement('div'); msg.className = 'msg'; msg.textContent = item.message;
+        const from = document.createElement('div'); from.className = 'from';
+        from.textContent = item.name ? '— ' + item.name : '— A friend';
+        card.appendChild(msg); card.appendChild(from); grid.appendChild(card);
+        continue;
+      }
+      const p = item;
       const card = document.createElement('div');
       card.className = 'card';
       const img = document.createElement('img');
@@ -282,24 +293,7 @@ async function loadWall() {
   }
 }
 
-async function loadWishes() {
-  try {
-    const res = await fetch('/api/wishes', { cache: 'no-store' });
-    const data = await res.json();
-    const wishes = data.wishes || [];
-    document.getElementById('statWishes').textContent = wishes.length; updateTop(); document.getElementById('wishCount').textContent = wishes.length ? wishes.length + (wishes.length === 1 ? ' message' : ' messages') : '';
-    document.getElementById('wishEmpty').style.display = wishes.length ? 'none' : 'block';
-    const box = document.getElementById('wishes');
-    box.textContent = '';
-    for (const w of wishes) {
-      const card = document.createElement('div'); card.className = 'wish';
-      const msg = document.createElement('div'); msg.className = 'msg'; msg.textContent = w.message;
-      const from = document.createElement('div'); from.className = 'from';
-      from.textContent = w.name ? '— ' + w.name : '— A friend';
-      card.appendChild(msg); card.appendChild(from); box.appendChild(card);
-    }
-  } catch {}
-}
+async function loadWishes() { return loadWall(); }
 
 document.getElementById('wishBtn').addEventListener('click', async () => {
   const btn = document.getElementById('wishBtn');
@@ -325,17 +319,17 @@ function updateTop() {
   const total = Number(document.getElementById('statPhotos').textContent || 0) + Number(document.getElementById('statWishes').textContent || 0);
   document.getElementById('topCount').textContent = '🎓 ' + total + ' shared';
 }
-loadWall(); loadWishes();
+loadWall();
 setInterval(() => { if (!document.hidden) { function updateTop() {
   const total = Number(document.getElementById('statPhotos').textContent || 0) + Number(document.getElementById('statWishes').textContent || 0);
   document.getElementById('topCount').textContent = '🎓 ' + total + ' shared';
 }
-loadWall(); loadWishes(); } }, 30000);
+loadWall(); } }, 30000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { function updateTop() {
   const total = Number(document.getElementById('statPhotos').textContent || 0) + Number(document.getElementById('statWishes').textContent || 0);
   document.getElementById('topCount').textContent = '🎓 ' + total + ' shared';
 }
-loadWall(); loadWishes(); } });
+loadWall(); } });
 </script>
 </body>
 </html>
