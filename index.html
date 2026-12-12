@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Happy Birthday Mitchelle! 🎉 Photo Wall</title>
-<meta name="description" content="Share your favorite photos of Mitchelle for her birthday. Everyone can see the wall, and Mitchelle can download every picture.">
+<title>Congratulations Mitchelle! 🎓 Graduation Wall</title>
+<meta name="description" content="Share your favorite photos of Mitchelle for her graduation. Everyone can see the wall, and Mitchelle can download every picture.">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #fff7fb; color: #2b1230; }
@@ -49,9 +49,9 @@
 </head>
 <body>
 <header>
-  <div class="balloons">🎈🎂🎈</div>
-  <h1>Happy Birthday,<br>Mitchelle! 🎉</h1>
-  <p>It's Mitchelle's day! Share your favorite photos of her, or with her, and help fill her birthday wall. She can download every picture straight to her phone.</p>
+  <div class="balloons">🎓🎉🎓</div>
+  <h1>Congratulations,<br>Mitchelle! 🎓</h1>
+  <p>It's Mitchelle's day! Share your favorite photos of her, or with her, and help fill her graduation wall. She can download every picture straight to her phone.</p>
 </header>
 <main>
   <section class="upload-card">
@@ -59,8 +59,8 @@
     <p>Pick a picture from your phone, add your name, and tap share. It shows up on the wall for everyone right away.</p>
     <label for="name">Your name</label>
     <input type="text" id="name" maxlength="60" placeholder="e.g. Press" autocomplete="name">
-    <label for="caption">Birthday message (optional)</label>
-    <input type="text" id="caption" maxlength="140" placeholder="Happy birthday Mitchelle!">
+    <label for="caption">Congratulation message (optional)</label>
+    <input type="text" id="caption" maxlength="140" placeholder="Congratulations Mitchelle!">
     <label for="file">Your photo</label>
     <input type="file" id="file" accept="image/*">
     <img id="preview" alt="Photo preview">
@@ -69,31 +69,31 @@
   </section>
 
   <section class="wish-card">
-    <h2>Leave Mitchelle a birthday wish 💌</h2>
-    <p>No photo? No problem. Write her a birthday message and it will show up here for everyone, and for Mitchelle to read.</p>
+    <h2>Leave Mitchelle a congratulation message 💌</h2>
+    <p>No photo? No problem. Write her a congratulation message and it will show up here for everyone, and for Mitchelle to read.</p>
     <label for="wishName">Your name</label>
     <input type="text" id="wishName" maxlength="60" placeholder="e.g. Press" autocomplete="name">
-    <label for="wishMessage">Your birthday wish</label>
-    <textarea id="wishMessage" maxlength="500" placeholder="Happy birthday Mitchelle! Wishing you..."></textarea>
-    <button class="primary" id="wishBtn">Send birthday wish 🎂</button>
+    <label for="wishMessage">Your congratulation message</label>
+    <textarea id="wishMessage" maxlength="500" placeholder="Congratulations Mitchelle! Wishing you..."></textarea>
+    <button class="primary" id="wishBtn">Send congratulation message 🎓</button>
     <div id="wishStatus" role="status" style="text-align:center;margin-top:12px;font-size:15px;min-height:20px;"></div>
   </section>
 
   <div class="wall-head">
-    <h2>Birthday Wishes for Mitchelle</h2>
+    <h2>Congratulation Messages for Mitchelle</h2>
     <span id="wishCount"></span>
   </div>
   <div class="wishes" id="wishes"></div>
-  <div class="empty" id="wishEmpty">No wishes yet. Be the first to wish Mitchelle a happy birthday! 🎉</div>
+  <div class="empty" id="wishEmpty">No messages yet. Be the first to congratulate Mitchelle! 🎉</div>
 
   <div class="wall-head">
-    <h2>Mitchelle's Birthday Wall</h2>
+    <h2>Mitchelle's Graduation Wall</h2>
     <span id="count"></span>
   </div>
   <div class="grid" id="grid"></div>
   <div class="empty" id="empty">No photos yet. Be the first to share one for Mitchelle! 💖</div>
 </main>
-<footer>Made with love for Mitchelle's birthday 🎂</footer>
+<footer>Made with love for Mitchelle's graduation 🎓</footer>
 
 <script>
 const grid = document.getElementById('grid');
@@ -195,7 +195,7 @@ async function loadWall() {
       const card = document.createElement('div');
       card.className = 'card';
       const img = document.createElement('img');
-      img.alt = 'Birthday photo for Mitchelle' + (p.name ? ' from ' + p.name : '');
+      img.alt = 'Graduation photo for Mitchelle' + (p.name ? ' from ' + p.name : '');
       img.loading = 'lazy';
       fetchImage(p.id).then(src => { img.src = src; }).catch(() => {});
       const meta = document.createElement('div');
@@ -221,7 +221,7 @@ async function loadWall() {
           const src = await fetchImage(p.id);
           const a = document.createElement('a');
           a.href = src;
-          a.download = 'mitchelle-birthday-' + p.id.slice(0, 8) + '.jpg';
+          a.download = 'mitchelle-graduation-' + p.id.slice(0, 8) + '.jpg';
           document.body.appendChild(a);
           a.click();
           a.remove();
@@ -245,7 +245,7 @@ async function loadWishes() {
     const res = await fetch('/api/wishes', { cache: 'no-store' });
     const data = await res.json();
     const wishes = data.wishes || [];
-    document.getElementById('wishCount').textContent = wishes.length ? wishes.length + (wishes.length === 1 ? ' wish' : ' wishes') : '';
+    document.getElementById('wishCount').textContent = wishes.length ? wishes.length + (wishes.length === 1 ? ' message' : ' messages') : '';
     document.getElementById('wishEmpty').style.display = wishes.length ? 'none' : 'block';
     const box = document.getElementById('wishes');
     box.textContent = '';
@@ -263,7 +263,7 @@ document.getElementById('wishBtn').addEventListener('click', async () => {
   const btn = document.getElementById('wishBtn');
   const st = document.getElementById('wishStatus');
   const message = document.getElementById('wishMessage').value.trim();
-  if (!message) { st.textContent = 'Write a birthday wish first.'; return; }
+  if (!message) { st.textContent = 'Write a congratulation message first.'; return; }
   btn.disabled = true; st.textContent = 'Sending...';
   try {
     const res = await fetch('/api/wishes', {
@@ -272,7 +272,7 @@ document.getElementById('wishBtn').addEventListener('click', async () => {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Could not send');
-    st.textContent = '🎉 Your wish is up for Mitchelle!';
+    st.textContent = '🎉 Your message is up for Mitchelle!';
     document.getElementById('wishMessage').value = '';
     await loadWishes();
   } catch (e) { st.textContent = e.message || 'Something went wrong. Try again.'; }
