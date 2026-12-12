@@ -45,7 +45,8 @@
   input[type="text"]:focus, textarea:focus { outline: 3px solid rgba(193,122,53,.35); border-color: #c17a35; }
   textarea { min-height: 100px; resize: vertical; }
   input[type="file"] { width: 100%; padding: 16px 14px; border: 2px dashed #c9bda6; border-radius: 14px; background: #fbf6ec; font-size: 15px; }
-  #preview { display: none; width: 100%; border-radius: 16px; margin-top: 14px; }
+  #preview { display: none; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+  #preview img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; display: block; }
   button.primary { width: 100%; margin-top: 20px; padding: 16px; border: 0; border-radius: 14px; background: #243344; color: #fff; font-size: 17px; font-weight: 800; cursor: pointer; min-height: 56px; }
   button.primary:hover { background: #364a63; }
   button.primary:disabled { opacity: .5; }
@@ -102,14 +103,12 @@
 
   <section class="upload-card" id="share">
     <h2>Add your photo 📸</h2>
-    <p>Pick a picture from your phone, add your name, and tap share. It shows up on the wall for everyone right away.</p>
+    <p>Add your name, pick one photo or many, and tap share. They show up on the wall for everyone right away.</p>
     <label for="name">Your name</label>
     <input type="text" id="name" maxlength="60" placeholder="e.g. Press" autocomplete="name">
-    <label for="caption">Congratulation message (optional)</label>
-    <input type="text" id="caption" maxlength="140" placeholder="Congratulations Mitchelle!">
-    <label for="file">Your photo</label>
-    <input type="file" id="file" accept="image/*">
-    <img id="preview" alt="Photo preview">
+    <label for="file">Your photos (you can pick many at once)</label>
+    <input type="file" id="file" accept="image/*" multiple>
+    <div id="preview" aria-label="Photo previews"></div>
     <button class="primary" id="shareBtn" disabled>Share to Mitchelle's wall 🎉</button>
     <div id="status" role="status"></div>
   </section>
@@ -142,7 +141,7 @@ const statusEl = document.getElementById('status');
 const shareBtn = document.getElementById('shareBtn');
 const fileInput = document.getElementById('file');
 const preview = document.getElementById('preview');
-let pendingDataUrl = null;
+let pendingPhotos = [];
 const imageCache = new Map();
 
 function compress(file) {
@@ -171,47 +170,58 @@ function compress(file) {
 }
 
 fileInput.addEventListener('change', async () => {
-  const file = fileInput.files[0];
-  if (!file) return;
-  statusEl.textContent = 'Preparing your photo...';
-  try {
-    pendingDataUrl = await compress(file);
-    preview.src = pendingDataUrl;
-    preview.style.display = 'block';
-    shareBtn.disabled = false;
-    statusEl.textContent = '';
-  } catch {
-    statusEl.textContent = 'That photo could not be read. Try another one.';
+  const files = [...fileInput.files].slice(0, 20);
+  if (!files.length) return;
+  statusEl.textContent = 'Preparing ' + files.length + (files.length === 1 ? ' photo...' : ' photos...');
+  pendingPhotos = [];
+  preview.textContent = '';
+  for (const file of files) {
+    try {
+      const data = await compress(file);
+      pendingPhotos.push(data);
+      const img = document.createElement('img');
+      img.src = data; img.alt = 'Photo preview';
+      preview.appendChild(img);
+    } catch {}
   }
+  preview.style.display = pendingPhotos.length ? 'grid' : 'none';
+  shareBtn.disabled = !pendingPhotos.length;
+  shareBtn.textContent = pendingPhotos.length > 1
+    ? 'Share ' + pendingPhotos.length + ' photos to Mitchelle\'s wall 🎉'
+    : 'Share to Mitchelle\'s wall 🎉';
+  statusEl.textContent = pendingPhotos.length
+    ? pendingPhotos.length + (pendingPhotos.length === 1 ? ' photo ready' : ' photos ready')
+    : 'Those photos could not be read. Try others.';
 });
 
 shareBtn.addEventListener('click', async () => {
-  if (!pendingDataUrl) return;
+  if (!pendingPhotos.length) return;
   shareBtn.disabled = true;
-  statusEl.textContent = 'Sharing...';
-  try {
-    const res = await fetch('/api/photos', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        name: document.getElementById('name').value.trim(),
-        caption: document.getElementById('caption').value.trim(),
-        image_data: pendingDataUrl
-      })
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Upload failed');
-    imageCache.set(data.photo.id, pendingDataUrl);
-    statusEl.textContent = '🎉 Your photo is on Mitchelle\'s wall!';
-    pendingDataUrl = null;
-    fileInput.value = '';
-    preview.style.display = 'none';
-    document.getElementById('caption').value = '';
-    await loadWall();
-  } catch (e) {
-    statusEl.textContent = e.message || 'Something went wrong. Try again.';
-    shareBtn.disabled = false;
+  const name = document.getElementById('name').value.trim();
+  let done = 0, failed = 0;
+  for (const image_data of pendingPhotos) {
+    statusEl.textContent = 'Sharing photo ' + (done + failed + 1) + ' of ' + pendingPhotos.length + '...';
+    try {
+      const res = await fetch('/api/photos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, caption: '', image_data })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Upload failed');
+      imageCache.set(data.photo.id, image_data);
+      done++;
+    } catch { failed++; }
   }
+  statusEl.textContent = failed
+    ? done + ' shared, ' + failed + ' could not upload. Try those again.'
+    : '🎉 ' + (done === 1 ? 'Your photo is' : done + ' photos are') + ' on Mitchelle\'s wall!';
+  pendingPhotos = [];
+  fileInput.value = '';
+  preview.textContent = '';
+  preview.style.display = 'none';
+  shareBtn.textContent = 'Share to Mitchelle\'s wall 🎉';
+  await loadWall();
 });
 
 async function fetchImage(id) {
