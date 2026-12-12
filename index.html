@@ -7,54 +7,96 @@
 <meta name="description" content="Share your favorite photos of Mitchelle for her graduation. Everyone can see the wall, and Mitchelle can download every picture.">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #fff7fb; color: #2b1230; }
-  header { text-align: center; padding: 44px 20px 26px; background: linear-gradient(160deg, #7b1e5e, #c2185b 55%, #ff7a59); color: #fff; }
-  header .balloons { font-size: 40px; letter-spacing: 10px; }
-  header h1 { font-size: clamp(34px, 8vw, 58px); line-height: 1.1; margin: 10px 0 8px; }
-  header p { font-size: 17px; opacity: .95; max-width: 560px; margin: 0 auto; line-height: 1.5; }
-  main { max-width: 1080px; margin: 0 auto; padding: 26px 16px 60px; }
-  .upload-card { background: #fff; border-radius: 20px; padding: 24px; box-shadow: 0 8px 30px rgba(123,30,94,.14); max-width: 560px; margin: -6px auto 34px; }
-  .upload-card h2 { font-size: 21px; margin-bottom: 6px; }
-  .upload-card p { color: #6b5468; font-size: 15px; line-height: 1.5; margin-bottom: 16px; }
-  label { display: block; font-size: 14px; font-weight: 600; margin: 14px 0 6px; }
-  input[type="text"] { width: 100%; padding: 13px 14px; border: 1.5px solid #e8cfe0; border-radius: 12px; font-size: 16px; }
-  input[type="file"] { width: 100%; padding: 14px; border: 2px dashed #e08bb8; border-radius: 12px; background: #fff0f7; font-size: 15px; }
-  #preview { display: none; width: 100%; border-radius: 14px; margin-top: 14px; }
-  button.primary { width: 100%; margin-top: 18px; padding: 16px; border: 0; border-radius: 14px; background: #c2185b; color: #fff; font-size: 17px; font-weight: 700; cursor: pointer; min-height: 54px; }
-  button.primary:disabled { opacity: .55; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #f5f2ed; color: #243344; }
+  .topbar { position: sticky; top: 0; z-index: 10; background: rgba(255,253,248,.96); border-bottom: 1px solid #e7e2db; backdrop-filter: blur(6px); }
+  .topbar-inner { max-width: 1080px; margin: 0 auto; padding: 12px 16px; display: flex; align-items: center; gap: 12px; }
+  .logo { width: 46px; height: 46px; border-radius: 50%; background: #243344; color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 19px; flex: none; box-shadow: inset 0 0 0 2px #c17a35; }
+  .brand b { display: block; font-size: 17px; line-height: 1.2; }
+  .brand span { color: #6b7a8c; font-size: 13.5px; }
+  .count-pill { margin-left: auto; background: #eef0f3; border-radius: 999px; padding: 8px 14px; font-weight: 700; font-size: 14px; white-space: nowrap; }
+  .tabs { max-width: 1080px; margin: 0 auto; padding: 10px 16px 14px; display: flex; gap: 8px; }
+  .tabs a { flex: 1; text-align: center; padding: 12px 8px; border-radius: 13px; color: #4c5a6b; text-decoration: none; font-weight: 700; font-size: 15px; min-height: 46px; }
+  .tabs a.active { background: #243344; color: #fff; }
+  header { max-width: 1080px; margin: 0 auto; padding: 26px 16px 6px; }
+  .hero { background: linear-gradient(150deg, #243344 0%, #364a63 70%, #7a4a1f 130%); color: #fff; border-radius: 22px; padding: clamp(28px, 6vw, 52px); box-shadow: 0 14px 36px rgba(36,51,68,.28); position: relative; overflow: hidden; }
+  .hero::after { content: "🎓"; position: absolute; right: 18px; bottom: -28px; font-size: clamp(110px, 22vw, 190px); opacity: .16; transform: rotate(-12deg); }
+  .eyebrow { color: #e8b877; font-weight: 800; letter-spacing: .14em; font-size: 13px; text-transform: uppercase; }
+  header h1 { font-size: clamp(36px, 8vw, 62px); line-height: 1.05; margin: 12px 0 12px; max-width: 640px; position: relative; z-index: 1; }
+  header p { font-size: clamp(16px, 2.6vw, 19px); color: #e5dfd7; max-width: 600px; line-height: 1.6; position: relative; z-index: 1; }
+  .hero-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; position: relative; z-index: 1; }
+  .hero-actions a { padding: 15px 22px; border-radius: 14px; font-weight: 800; text-decoration: none; font-size: 16px; min-height: 52px; display: inline-flex; align-items: center; }
+  .hero-actions .gold { background: #c17a35; color: #fff; }
+  .hero-actions .ghost { background: rgba(255,255,255,.12); color: #fff; border: 1.5px solid rgba(255,255,255,.45); }
+  main { max-width: 1080px; margin: 0 auto; padding: 22px 16px 60px; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 26px; }
+  .stat { background: #fff; border: 1px solid #e7e2db; border-radius: 18px; padding: 20px; }
+  .stat b { display: block; font-size: 34px; line-height: 1; }
+  .stat span { color: #6b7a8c; font-size: 14.5px; }
+  .upload-card, .wish-card { background: #fff; border: 1px solid #e7e2db; border-radius: 20px; padding: clamp(20px, 4vw, 30px); box-shadow: 0 6px 22px rgba(36,51,68,.08); max-width: 640px; margin: 0 auto 34px; scroll-margin-top: 130px; }
+  .upload-card h2, .wish-card h2 { font-size: 23px; margin-bottom: 6px; }
+  .upload-card p, .wish-card p { color: #5b6b7d; font-size: 15.5px; line-height: 1.55; margin-bottom: 10px; }
+  label { display: block; font-size: 14px; font-weight: 700; margin: 16px 0 7px; }
+  input[type="text"], textarea { width: 100%; padding: 14px; border: 1.5px solid #ddd3c4; border-radius: 13px; font-size: 16px; font-family: inherit; background: #fffdf8; color: #243344; }
+  input[type="text"]:focus, textarea:focus { outline: 3px solid rgba(193,122,53,.35); border-color: #c17a35; }
+  textarea { min-height: 100px; resize: vertical; }
+  input[type="file"] { width: 100%; padding: 16px 14px; border: 2px dashed #c9bda6; border-radius: 14px; background: #fbf6ec; font-size: 15px; }
+  #preview { display: none; width: 100%; border-radius: 16px; margin-top: 14px; }
+  button.primary { width: 100%; margin-top: 20px; padding: 16px; border: 0; border-radius: 14px; background: #243344; color: #fff; font-size: 17px; font-weight: 800; cursor: pointer; min-height: 56px; }
+  button.primary:hover { background: #364a63; }
+  button.primary:disabled { opacity: .5; }
   #status { text-align: center; margin-top: 12px; font-size: 15px; min-height: 20px; }
-  .wall-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
-  .wall-head h2 { font-size: 26px; }
-  .wall-head span { color: #6b5468; font-size: 15px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 18px; }
-  @media (max-width: 560px) { .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; } }
-  .card { background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 18px rgba(123,30,94,.12); }
-  .card img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block; background: #f6e3ef; }
-  .card .meta { padding: 12px 14px 14px; }
-  .card .who { font-weight: 700; font-size: 15px; }
-  .card .cap { color: #6b5468; font-size: 14px; margin-top: 2px; line-height: 1.45; }
-  .card a.dl { display: block; text-align: center; margin-top: 12px; padding: 12px; border-radius: 11px; background: #7b1e5e; color: #fff; text-decoration: none; font-weight: 700; font-size: 15px; min-height: 46px; }
-  .empty { text-align: center; color: #6b5468; padding: 50px 20px; font-size: 17px; line-height: 1.6; }
-  .wish-card { background:#fff; border-radius:20px; padding:24px; box-shadow:0 8px 30px rgba(123,30,94,.14); max-width:560px; margin:0 auto 34px; }
-  .wish-card h2 { font-size:21px; margin-bottom:6px; }
-  .wish-card p { color:#6b5468; font-size:15px; line-height:1.5; margin-bottom:8px; }
-  textarea { width:100%; padding:13px 14px; border:1.5px solid #e8cfe0; border-radius:12px; font-size:16px; font-family:inherit; min-height:96px; resize:vertical; }
-  .wishes { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:16px; margin-bottom:40px; }
-  @media (max-width:560px){ .wishes{grid-template-columns:1fr;} }
-  .wish { background:#fff; border-radius:16px; padding:18px; box-shadow:0 4px 18px rgba(123,30,94,.12); border-top:5px solid #ff7a59; }
-  .wish .msg { font-size:16px; line-height:1.55; }
-  .wish .from { margin-top:12px; font-weight:700; color:#c2185b; font-size:15px; }
-  footer { text-align: center; color: #96758e; font-size: 14px; padding: 0 20px 36px; }
+  .wall-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 8px 0 16px; flex-wrap: wrap; scroll-margin-top: 130px; }
+  .wall-head h2 { font-size: clamp(24px, 5vw, 32px); }
+  .wall-head span { color: #6b7a8c; font-size: 15px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 18px; margin-bottom: 40px; }
+  @media (max-width: 560px) { .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; } .tabs a { font-size: 14px; padding: 12px 4px; } }
+  .card { background: #fff; border: 1px solid #e7e2db; border-radius: 18px; overflow: hidden; box-shadow: 0 4px 16px rgba(36,51,68,.08); }
+  .card img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block; background: #e5dfd7; }
+  .card .meta { padding: 14px 16px 16px; }
+  .card .who { font-weight: 800; font-size: 15.5px; }
+  .card .who::before { content: "👤 "; }
+  .card .cap { color: #5b6b7d; font-size: 14.5px; margin-top: 3px; line-height: 1.5; }
+  .card a.dl { display: block; text-align: center; margin-top: 13px; padding: 13px; border-radius: 12px; background: #c17a35; color: #fff; text-decoration: none; font-weight: 800; font-size: 15px; min-height: 48px; }
+  .wishes { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-bottom: 40px; }
+  @media (max-width: 560px) { .wishes { grid-template-columns: 1fr; } }
+  .wish { background: #fff; border: 1px solid #e7e2db; border-radius: 18px; padding: 20px; box-shadow: 0 4px 16px rgba(36,51,68,.07); border-top: 6px solid #c17a35; }
+  .wish .msg { font-size: 16.5px; line-height: 1.6; }
+  .wish .from { margin-top: 14px; font-weight: 800; color: #9c5924; font-size: 15px; }
+  .empty { text-align: center; color: #6b7a8c; background: #fff; border: 1.5px dashed #d8cfbf; border-radius: 18px; padding: 44px 20px; font-size: 16.5px; line-height: 1.6; margin-bottom: 40px; }
+  footer { text-align: center; color: #8a97a6; font-size: 14px; padding: 0 20px 40px; }
 </style>
 </head>
 <body>
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="logo">M</div>
+    <div class="brand"><b>Mitchelle's Graduation</b><span>Celebration wall</span></div>
+    <div class="count-pill" id="topCount">🎓 0 shared</div>
+  </div>
+  <nav class="tabs">
+    <a href="#share" class="active">Share</a>
+    <a href="#messages">Messages</a>
+    <a href="#wall">Photo wall</a>
+  </nav>
+</div>
 <header>
-  <div class="balloons">🎓🎉🎓</div>
-  <h1>Congratulations,<br>Mitchelle! 🎓</h1>
-  <p>It's Mitchelle's day! Share your favorite photos of her, or with her, and help fill her graduation wall. She can download every picture straight to her phone.</p>
+  <div class="hero">
+    <div class="eyebrow">She did it 🎉</div>
+    <h1>Congratulations, Mitchelle! 🎓</h1>
+    <p>Mitchelle just graduated! Share your favorite photos of her, or with her, leave her a congratulation message, and help fill her graduation wall. She can download every picture straight to her phone.</p>
+    <div class="hero-actions">
+      <a class="gold" href="#share">📸 Add your photo</a>
+      <a class="ghost" href="#messages">💌 Leave a message</a>
+    </div>
+  </div>
 </header>
 <main>
-  <section class="upload-card">
+  <div class="stats">
+    <div class="stat"><b id="statPhotos">0</b><span>Photos shared</span></div>
+    <div class="stat"><b id="statWishes">0</b><span>Congratulation messages</span></div>
+  </div>
+
+  <section class="upload-card" id="share">
     <h2>Add your photo 📸</h2>
     <p>Pick a picture from your phone, add your name, and tap share. It shows up on the wall for everyone right away.</p>
     <label for="name">Your name</label>
@@ -68,7 +110,7 @@
     <div id="status" role="status"></div>
   </section>
 
-  <section class="wish-card">
+  <section class="wish-card" id="messages-form">
     <h2>Leave Mitchelle a congratulation message 💌</h2>
     <p>No photo? No problem. Write her a congratulation message and it will show up here for everyone, and for Mitchelle to read.</p>
     <label for="wishName">Your name</label>
@@ -79,14 +121,14 @@
     <div id="wishStatus" role="status" style="text-align:center;margin-top:12px;font-size:15px;min-height:20px;"></div>
   </section>
 
-  <div class="wall-head">
+  <div class="wall-head" id="messages">
     <h2>Congratulation Messages for Mitchelle</h2>
     <span id="wishCount"></span>
   </div>
   <div class="wishes" id="wishes"></div>
   <div class="empty" id="wishEmpty">No messages yet. Be the first to congratulate Mitchelle! 🎉</div>
 
-  <div class="wall-head">
+  <div class="wall-head" id="wall">
     <h2>Mitchelle's Graduation Wall</h2>
     <span id="count"></span>
   </div>
@@ -188,7 +230,7 @@ async function loadWall() {
     const res = await fetch('/api/photos', { cache: 'no-store' });
     const data = await res.json();
     const photos = data.photos || [];
-    countEl.textContent = photos.length ? photos.length + (photos.length === 1 ? ' photo' : ' photos') + ' shared with love' : '';
+    document.getElementById('statPhotos').textContent = photos.length; updateTop(); countEl.textContent = photos.length ? photos.length + (photos.length === 1 ? ' photo' : ' photos') + ' shared with love' : '';
     empty.style.display = photos.length ? 'none' : 'block';
     grid.textContent = '';
     for (const p of photos) {
@@ -245,7 +287,7 @@ async function loadWishes() {
     const res = await fetch('/api/wishes', { cache: 'no-store' });
     const data = await res.json();
     const wishes = data.wishes || [];
-    document.getElementById('wishCount').textContent = wishes.length ? wishes.length + (wishes.length === 1 ? ' message' : ' messages') : '';
+    document.getElementById('statWishes').textContent = wishes.length; updateTop(); document.getElementById('wishCount').textContent = wishes.length ? wishes.length + (wishes.length === 1 ? ' message' : ' messages') : '';
     document.getElementById('wishEmpty').style.display = wishes.length ? 'none' : 'block';
     const box = document.getElementById('wishes');
     box.textContent = '';
@@ -279,9 +321,21 @@ document.getElementById('wishBtn').addEventListener('click', async () => {
   btn.disabled = false;
 });
 
+function updateTop() {
+  const total = Number(document.getElementById('statPhotos').textContent || 0) + Number(document.getElementById('statWishes').textContent || 0);
+  document.getElementById('topCount').textContent = '🎓 ' + total + ' shared';
+}
 loadWall(); loadWishes();
-setInterval(() => { if (!document.hidden) { loadWall(); loadWishes(); } }, 30000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { loadWall(); loadWishes(); } });
+setInterval(() => { if (!document.hidden) { function updateTop() {
+  const total = Number(document.getElementById('statPhotos').textContent || 0) + Number(document.getElementById('statWishes').textContent || 0);
+  document.getElementById('topCount').textContent = '🎓 ' + total + ' shared';
+}
+loadWall(); loadWishes(); } }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { function updateTop() {
+  const total = Number(document.getElementById('statPhotos').textContent || 0) + Number(document.getElementById('statWishes').textContent || 0);
+  document.getElementById('topCount').textContent = '🎓 ' + total + ' shared';
+}
+loadWall(); loadWishes(); } });
 </script>
 </body>
 </html>
