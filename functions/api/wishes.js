@@ -1,4 +1,4 @@
-// Mitchelle Birthday Wishes API. Shared wishes in D1.
+// Mitchelle Graduation Messages API. Shared wishes in D1.
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -42,7 +42,7 @@ export async function onRequest(context) {
     const clean = (v, max) => String(v || "").trim().slice(0, max).replace(/[\u0000-\u001f\u007f]/g, "");
     const name = clean(body.name, 60);
     const message = clean(body.message, 500);
-    if (!message) return json({ error: "Write a birthday wish first" }, 400);
+    if (!message) return json({ error: "Write a congratulation message first" }, 400);
     const id = crypto.randomUUID();
     const created = Date.now();
     await env.DB.prepare(

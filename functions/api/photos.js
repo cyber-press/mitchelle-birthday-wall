@@ -1,4 +1,4 @@
-// Mitchelle Birthday Photo Wall API. Shared photos in D1, compressed JPEG data URLs.
+// Mitchelle Graduation Photo Wall API. Shared photos in D1, compressed JPEG data URLs.
 const MAX_IMAGE_CHARS = 900000; // ~675KB binary cap per photo
 
 function json(data, status = 200) {
