@@ -1,4 +1,4 @@
-name = "mitchelle-birthday-wall"
+name = "mitchelle-graduation-wall"
 pages_build_output_dir = "."
 compatibility_date = "2026-11-01"
 
@@ -6,9 +6,3 @@ compatibility_date = "2026-11-01"
 binding = "DB"
 database_name = "mitchelle-birthday-wall"
 database_id = "5a577445-f165-4deb-b8ed-e00effc17d6a"
-
-
-
-
-
-
