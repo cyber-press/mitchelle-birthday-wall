@@ -386,6 +386,9 @@
   .fb-actions{ width:100%; }
   .reactions .fb-act svg{ width:27px; height:27px; }
   .reactions .fb-act .my-emoji{ font-size:26px; }
+  .act-badge{ position:absolute; top:2px; right:calc(50% - 26px); background:#e41e3f; color:#fff; font-size:12px; font-weight:800; min-width:20px; height:20px; border-radius:999px; display:grid; place-items:center; padding:0 5px; }
+  .act-count{ font-size:15px; font-weight:700; color:#65676b; }
+  .reactions .fb-act.mine .act-count{ color:#0866ff; }
   .reactions .ccount{ border:0; background:none; min-height:40px; }
   .fb-counts{ display:flex; align-items:center; gap:6px; padding:6px 2px 4px; color:#65676b; font-size:15.5px; min-height:38px; box-sizing:border-box; }
   .fb-counts .ric{ width:22px; height:22px; border-radius:50%; display:inline-grid; place-items:center; font-size:12px; color:#fff; margin-left:-7px; border:2px solid #fff; }
@@ -712,32 +715,12 @@ function reactionRow(postId){
   const counts = reactionCounts[postId] || {};
   const total = Object.values(counts).reduce((a,b)=>a+b,0);
   const cc = commentCount(postId);
-  {
-    const cr=document.createElement('div'); cr.className='fb-counts';
-    if(total){
-      const top=Object.entries(counts).sort((a,b)=>b[1]-a[1]).slice(0,3);
-      const colors={'👍🏾':'#0866ff','❤️':'#e41e3f','🥰':'#f7b928','😂':'#f7b928','😮':'#f7b928','🥲':'#f7b928','🎉':'#7b3fe4','👎🏾':'#65676b'};
-      for(const [e] of top){
-        const ic=document.createElement('span'); ic.className='ric'; ic.style.background=colors[e]||'#0866ff';
-        ic.textContent = e==='👍🏾' ? '👍' : e==='👎🏾' ? '👎' : e;
-        cr.appendChild(ic);
-      }
-      const n=document.createElement('span'); n.textContent=total; cr.appendChild(n);
-    }
-    if(cc){
-      const cb=document.createElement('button'); cb.type='button'; cb.className='ccount';
-      cb.textContent=cc + (cc===1 ? ' comment' : ' comments');
-      cb.addEventListener('click', ev=>{ ev.stopPropagation(); const item=wallItems.find(x=>x.id===postId); openSheet(postId, item && item.name ? 'From ' + item.name : ''); });
-      cr.appendChild(cb);
-    }
-    row.appendChild(cr);
-  }
   const actions=document.createElement('div'); actions.className='fb-actions';
   const mine = myReactions[postId];
   const likeBtn=document.createElement('button'); likeBtn.type='button';
   likeBtn.className='fb-act' + (mine ? ' mine' : '');
   const THUMB='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 22V11M3 13.5V20a1.5 1.5 0 0 0 1.5 1.5H7V11H4.5A1.5 1.5 0 0 0 3 12.5zM7 11l4.2-7.2c1.6 0 2.8 1.3 2.6 2.9L13.2 11h6.1a2 2 0 0 1 2 2.4l-1.1 6A2 2 0 0 1 18.2 21H7"/></svg>';
-  likeBtn.innerHTML = (mine && mine!=='👍🏾' ? '<span class="my-emoji">'+mine+'</span>' : THUMB);
+  likeBtn.innerHTML = (mine && mine!=='👍🏾' ? '<span class="my-emoji">'+mine+'</span>' : THUMB) + (total ? '<span class="act-count">'+total+'</span>' : '');
   likeBtn.setAttribute('aria-label','Like this post. Press and hold for more reactions.');
   const picker=document.createElement('span'); picker.className='react-picker';
   for(const e of EMOJIS){
@@ -765,7 +748,7 @@ function reactionRow(postId){
     react(postId, mine && mine!=='👍🏾' ? mine : '👍🏾');
   });
   const chatBtn=document.createElement('button'); chatBtn.type='button'; chatBtn.className='fb-act';
-  chatBtn.innerHTML = CHAT;
+  chatBtn.innerHTML = CHAT + (cc ? '<span class="act-badge">'+cc+'</span>' : '');
   chatBtn.setAttribute('aria-label','Leave a comment');
   chatBtn.addEventListener('click', ev => {
     ev.stopPropagation();
