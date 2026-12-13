@@ -209,6 +209,26 @@
   .no-comments{ color:var(--muted); font-size:14.5px; margin-bottom:10px; }
   .lb-reactions .icon-btn{ background:rgba(255,255,255,.14); border-color:rgba(255,255,255,.35); }
   .lb-reactions .icon-btn svg{ stroke:#fff; }
+
+  /* Facebook-style comment sheet */
+  .sheet-backdrop{ position:fixed; inset:0; background:rgba(18,26,36,.55); z-index:80; display:none; }
+  .sheet-backdrop.open{ display:block; }
+  .sheet{ position:fixed; left:0; right:0; bottom:0; z-index:81; background:#fff; border-radius:22px 22px 0 0; max-height:88dvh; display:none; flex-direction:column; box-shadow:0 -12px 40px rgba(0,0,0,.3); animation:sheetUp .28s var(--ease-out) both; }
+  .sheet.open{ display:flex; }
+  @keyframes sheetUp{ from{ transform:translateY(40px); opacity:.6;} to{ transform:none; opacity:1;} }
+  @media (min-width:760px){ .sheet{ left:50%; right:auto; transform:translateX(-50%); width:min(640px,94vw); border-radius:22px; bottom:24px; } @keyframes sheetUp{ from{ transform:translateX(-50%) translateY(40px); opacity:.6;} to{ transform:translateX(-50%); opacity:1;} } }
+  .sheet-grab{ width:44px; height:5px; border-radius:99px; background:#d8cfbf; margin:10px auto 4px; flex:none; }
+  .sheet-head{ display:flex; align-items:center; gap:10px; padding:10px 18px 12px; border-bottom:1px solid var(--line); flex:none; }
+  .sheet-head b{ font-size:17px; }
+  .sheet-head .pill{ background:#e8f0fe; color:#1a56c4; font-weight:800; border-radius:999px; padding:6px 14px; font-size:15px; }
+  .sheet-head button{ margin-left:auto; width:42px; height:42px; border-radius:50%; border:0; background:#f1ece3; font-size:18px; cursor:pointer; }
+  .sheet-body{ overflow-y:auto; padding:16px 18px; flex:1; }
+  .sheet-foot{ border-top:1px solid var(--line); padding:10px 14px calc(12px + env(safe-area-inset-bottom)); flex:none; background:#fff; }
+  .quick-emojis{ display:flex; gap:4px; overflow-x:auto; padding:2px 2px 10px; }
+  .quick-emojis button{ border:0; background:none; font-size:28px; cursor:pointer; padding:6px; min-width:48px; min-height:48px; border-radius:50%; }
+  .like-btn{ display:inline-flex; align-items:center; gap:5px; }
+  .like-btn.liked{ color:var(--accent) !important; }
+  @media (prefers-reduced-motion: reduce){ .sheet{ animation:none; } }
 </style>
 </head>
 <body>
@@ -283,6 +303,16 @@
 </main>
 <footer>Made with love for Mitchelle's graduation 🎓<div style="margin-top:14px"><button id="adminIcon" aria-label="Admin login" title="Admin" style="background:none;border:0;cursor:pointer;font-size:22px;opacity:.55;padding:10px;min-width:46px;min-height:46px">🔐</button></div></footer>
 
+<div class="sheet-backdrop" id="sheetBackdrop"></div>
+<div class="sheet" id="commentSheet" role="dialog" aria-label="Comments">
+  <div class="sheet-grab"></div>
+  <div class="sheet-head"><span class="pill" id="sheetCount">0 comments</span><b id="sheetTitle"></b><button id="sheetClose" aria-label="Close comments">✕</button></div>
+  <div class="sheet-body" id="sheetBody"></div>
+  <div class="sheet-foot">
+    <div class="quick-emojis" id="quickEmojis"></div>
+    <div id="sheetForm"></div>
+  </div>
+</div>
 <div class="lightbox" id="lightbox" role="dialog" aria-label="Photo viewer">
   <button class="lb-close" id="lbClose" aria-label="Close">✕</button>
   <img id="lbImg" alt="Graduation photo for Mitchelle">
@@ -328,12 +358,13 @@ async function react(postId, emoji){
     if(data.mine) myReactions[postId] = data.mine; else delete myReactions[postId];
     localStorage.setItem('mw-my-reactions', JSON.stringify(myReactions));
     renderWall();
+    if(sheetPostId) renderSheet();
     if(lb.classList.contains('open')) renderLbReactions();
   }catch(e){ toast(e.message); }
 }
 
 const SMILEY = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c.8 1.2 2 1.8 3.5 1.8s2.7-.6 3.5-1.8"/><circle cx="9" cy="10" r=".6" fill="currentColor"/><circle cx="15" cy="10" r=".6" fill="currentColor"/></svg>';
-const CHAT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>';
+const CHAT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 8h8M8 12h5"/></svg>';
 function commentCount(postId){ return (commentData[postId] || []).length; }
 async function loadComments(){
   try{ const r = await fetch('/api/comments', {cache:'no-store'}); if(r.ok) commentData = (await r.json()).comments || {}; }catch{}
@@ -369,7 +400,7 @@ function commentForm(postId, parentId, placeholder){
       rememberName(n);
     }
     btn.disabled=true;
-    try{ await postComment(postId, message, parentId); openThreads.add(postId); renderWall(); toast('Comment posted'); }
+    try{ await postComment(postId, message, parentId); openThreads.add(postId); renderWall(); if(sheetPostId===postId) renderSheet(); toast('Comment posted'); }
     catch(e){ toast(e.message); btn.disabled=false; }
   };
   btn.addEventListener('click', send);
@@ -389,6 +420,12 @@ function commentNode(postId, c, isReply){
   const meta=document.createElement('div'); meta.className='cmeta';
   const when=document.createElement('span'); when.textContent=timeAgo(c.created_at);
   meta.appendChild(when);
+  const likeCount=(reactionCounts[c.id] && reactionCounts[c.id]['👍🏾']) || 0;
+  const likeBtn=document.createElement('button'); likeBtn.type='button'; likeBtn.className='like-btn' + (myReactions[c.id]==='👍🏾' ? ' liked' : '');
+  likeBtn.textContent='👍🏾' + (likeCount ? ' ' + likeCount : ' Like');
+  likeBtn.setAttribute('aria-label','Like this comment');
+  likeBtn.addEventListener('click', ()=>react(c.id,'👍🏾'));
+  meta.appendChild(likeBtn);
   if(!isReply){
     const rb=document.createElement('button'); rb.type='button'; rb.textContent='Reply';
     rb.addEventListener('click', ()=>{
@@ -424,6 +461,52 @@ function commentsSection(postId){
   sec.appendChild(commentForm(postId, '', 'Write a comment...'));
   return sec;
 }
+
+let sheetPostId=null;
+function renderSheet(){
+  const body=document.getElementById('sheetBody'); body.textContent='';
+  const all=commentData[sheetPostId] || [];
+  document.getElementById('sheetCount').textContent = all.length + (all.length===1 ? ' comment' : ' comments');
+  const tops=all.filter(c=>!c.parent_id);
+  if(!tops.length){
+    const none=document.createElement('div'); none.className='no-comments';
+    none.textContent='No comments yet. Be the first to congratulate Mitchelle.';
+    body.appendChild(none);
+  }
+  for(const c of tops) body.appendChild(commentNode(sheetPostId, c, false));
+  const formHolder=document.getElementById('sheetForm'); formHolder.textContent='';
+  formHolder.appendChild(commentForm(sheetPostId, '', 'Comment as ' + (localStorage.getItem('mw-name') || 'you') + '...'));
+}
+function openSheet(postId, title){
+  sheetPostId=postId;
+  document.getElementById('sheetTitle').textContent=title || '';
+  renderSheet();
+  document.getElementById('commentSheet').classList.add('open');
+  document.getElementById('sheetBackdrop').classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function closeSheet(){
+  sheetPostId=null;
+  document.getElementById('commentSheet').classList.remove('open');
+  document.getElementById('sheetBackdrop').classList.remove('open');
+  document.body.style.overflow='';
+  renderWall();
+}
+document.getElementById('sheetClose').addEventListener('click', closeSheet);
+document.getElementById('sheetBackdrop').addEventListener('click', closeSheet);
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && sheetPostId) closeSheet(); });
+(function(){
+  const holder=document.getElementById('quickEmojis');
+  for(const e of ['❤️','🙌🏾','🔥','👏🏾','🥲','😍','😮','😂']){
+    const b=document.createElement('button'); b.type='button'; b.textContent=e;
+    b.setAttribute('aria-label','Add '+e+' to comment');
+    b.addEventListener('click', ()=>{
+      const inp=document.querySelector('#sheetForm .comment-form input');
+      if(inp){ inp.value += e; inp.focus(); }
+    });
+    holder.appendChild(b);
+  }
+})();
 function reactionRow(postId){
   const row=document.createElement('div'); row.className='reactions';
   const counts = reactionCounts[postId] || {};
@@ -463,9 +546,8 @@ function reactionRow(postId){
   if(cc){ const bd=document.createElement('span'); bd.className='badge'; bd.textContent=cc; chatBtn.appendChild(bd); }
   chatBtn.addEventListener('click', ev => {
     ev.stopPropagation();
-    const sec=document.getElementById('comments-'+postId);
-    if(sec){ sec.classList.toggle('open'); if(sec.classList.contains('open')) openThreads.add(postId); else openThreads.delete(postId); if(sec.classList.contains('open')){ const inp=sec.querySelector('.comment-form input'); if(inp) inp.focus(); } }
-    else { document.getElementById('wall').scrollIntoView({behavior:'smooth'}); }
+    const item=wallItems.find(x=>x.id===postId);
+    openSheet(postId, item && item.name ? 'From ' + item.name : '');
   });
   row.appendChild(btn); row.appendChild(chatBtn); row.appendChild(picker);
   return row;
@@ -656,7 +738,7 @@ function renderWall() {
         from.textContent = item.name ? '— ' + item.name : '— A friend';
         if (!seenIds.has(item.id)) { card.classList.add('new'); const b=document.createElement('span'); b.className='new-badge'; b.textContent='NEW'; from.appendChild(b); }
         const when = document.createElement('div'); when.className='when'; when.textContent = timeAgo(item.created_at);
-        card.appendChild(msg); card.appendChild(from); card.appendChild(when); card.appendChild(reactionRow(item.id)); card.appendChild(commentsSection(item.id)); if(adminKey) card.appendChild(adminButtons(item)); grid.appendChild(card);
+        card.appendChild(msg); card.appendChild(from); card.appendChild(when); card.appendChild(reactionRow(item.id)); if(adminKey) card.appendChild(adminButtons(item)); grid.appendChild(card);
         continue;
       }
       const p = item;
@@ -702,7 +784,7 @@ function renderWall() {
           dl.textContent = 'Try again';
         }
       });
-      meta.appendChild(reactionRow(p.id)); meta.appendChild(commentsSection(p.id)); meta.appendChild(dl); if(adminKey) meta.appendChild(adminButtons(p));
+      meta.appendChild(reactionRow(p.id)); meta.appendChild(dl); if(adminKey) meta.appendChild(adminButtons(p));
       card.appendChild(img);
       card.appendChild(meta);
       grid.appendChild(card);

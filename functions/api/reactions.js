@@ -1,7 +1,7 @@
 // Reactions API for Mitchelle's Graduation Wall. Likes + emoji, no login.
 // One reaction per visitor per post, enforced by a random visitor id the
 // browser keeps in localStorage. Counts are shared for everyone.
-const EMOJIS = ["❤️", "🎉", "👏", "🔥", "😍"];
+const EMOJIS = ["❤️", "🎉", "👏", "🔥", "😍", "👍🏾"];
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
