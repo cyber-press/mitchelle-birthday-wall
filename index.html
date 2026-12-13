@@ -8,6 +8,11 @@
 <meta property="og:description" content="Share a photo or leave Mitchelle a congratulation message. Everyone sees the same celebration wall.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://mitchelle-graduation-wall.pages.dev/">
+<link rel="canonical" href="https://mitchelle-graduation-wall.pages.dev/">
+<meta name="theme-color" content="#243344">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Congratulations, Mitchelle! 🎓">
+<meta name="twitter:description" content="Share a photo or leave Mitchelle a congratulation message. Everyone sees the same celebration wall.">
 <title>Congratulations Mitchelle! 🎓 Graduation Wall</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -109,9 +114,52 @@
   .admin-actions { display:flex; gap:8px; margin-top:12px; }
   .admin-actions button { flex:1; padding:12px; border-radius:11px; border:1.5px solid #ddd3c4; background:#fffdf8; font-weight:800; font-size:14px; cursor:pointer; font-family:inherit; min-height:46px; color:#243344; }
   .admin-actions button.del { background:#b3261e; border-color:#b3261e; color:#fff; }
+
+  /* Design taste pass Dec 12 2026: one accent, one card recipe, motion in 3 places */
+  :root{ --ink:#243344; --accent:#b06a28; --accent-soft:#f3e7d7; --line:#e7e2db; --muted:#52657a; --radius:18px; --ease-out:cubic-bezier(0.23,1,0.32,1); }
+  html{ -webkit-tap-highlight-color:transparent; }
+  body{ font-size:16px; }
+  .hero{ background:var(--ink); animation:heroIn 1.1s var(--ease-out) both; }
+  @keyframes heroIn{ from{ opacity:0; transform:translateY(14px);} to{ opacity:1; transform:none;} }
+  .eyebrow{ color:#e8b877; }
+  .hero-actions .gold, button.primary, .filters button.gold, .card a.dl, .lb-dl, .fab{ background:var(--accent); }
+  .logo{ box-shadow:inset 0 0 0 2px var(--accent); }
+  .wish{ border-top:6px solid var(--accent); }
+  .wish .from{ color:var(--accent); }
+  .new-badge{ background:var(--accent); }
+  .stat b, .count-pill{ font-variant-numeric:tabular-nums; }
+  .stat span, .brand span, .wall-head span, .when, footer{ color:var(--muted); }
+  .card, .wish, .stat, .upload-card, .wish-card{ border-radius:var(--radius); border-color:var(--line); }
+  .grid{ align-items:stretch; }
+  .card{ display:flex; flex-direction:column; transition:transform .18s var(--ease-out), box-shadow .18s var(--ease-out); }
+  .card .meta{ flex:1; display:flex; flex-direction:column; }
+  .card a.dl{ margin-top:auto; }
+  .card img{ transition:transform .25s var(--ease-out); }
+  @media (hover:hover) and (pointer:fine){
+    .card:hover{ transform:translateY(-2px); box-shadow:0 10px 26px rgba(36,51,68,.14); }
+    .card:hover img{ transform:scale(1.02); }
+  }
+  button, .hero-actions a, .filters button, .tabs a, .card a.dl{ transition:transform .12s var(--ease-out), background-color .15s ease, opacity .15s ease; }
+  button:active, .hero-actions a:active, .card a.dl:active{ transform:scale(0.97); }
+  :focus-visible{ outline:3px solid var(--accent); outline-offset:2px; }
+  h1,h2{ text-wrap:balance; }
+  p, .wish .msg{ text-wrap:pretty; }
+  .fab{ bottom:calc(16px + env(safe-area-inset-bottom)); }
+  .toast{ transition:opacity .2s var(--ease-out), transform .2s var(--ease-out); }
+  .lightbox{ opacity:0; transition:opacity .22s var(--ease-out); }
+  .lightbox.open{ opacity:1; }
+  .skeleton{ background:linear-gradient(100deg,#ece6dc 40%,#f7f2e9 50%,#ece6dc 60%); background-size:200% 100%; animation:sk 1.2s linear infinite; border-radius:var(--radius); aspect-ratio:1/1.25; }
+  @keyframes sk{ to{ background-position:-200% 0; } }
+  .skip-link{ position:absolute; left:-999px; top:0; background:var(--ink); color:#fff; padding:12px 18px; z-index:100; border-radius:0 0 12px 0; font-weight:800; }
+  .skip-link:focus{ left:0; }
+  @media (prefers-reduced-motion: reduce){
+    .hero{ animation:none; } .skeleton{ animation:none; }
+    button:active, .card:hover{ transform:none; }
+  }
 </style>
 </head>
 <body>
+<a class="skip-link" href="#wall">Skip to celebration wall</a>
 <div class="topbar">
   <div class="topbar-inner">
     <div class="logo">M</div>
@@ -127,10 +175,11 @@
   <div class="hero">
     <div class="eyebrow">She did it 🎉</div>
     <h1>Congratulations, Mitchelle! 🎓</h1>
+    <p id="heroFact" style="font-weight:800;color:#e8b877;margin-bottom:8px"></p>
     <p>Mitchelle just graduated! Share your favorite photos of her, or with her, leave her a congratulation message, and help fill her graduation wall. She can download every picture straight to her phone.</p>
     <div class="hero-actions">
-      <a class="gold" href="#share">📸 Add your photo</a>
-      <a class="ghost" href="#messages-form">💌 Leave a message</a>
+      <a class="gold" href="#share">Add your photo</a>
+      <a class="ghost" href="#messages-form">Leave a message</a>
     </div>
   </div>
 </header>
@@ -141,25 +190,25 @@
   </div>
 
   <section class="upload-card" id="share">
-    <h2>Add your photo 📸</h2>
+    <h2>Add your photo</h2>
     <p>Add your name, pick one photo or many, and tap share. They show up on the wall for everyone right away.</p>
     <label for="name">Your name</label>
     <input type="text" id="name" maxlength="60" placeholder="e.g. Press" autocomplete="name">
     <label for="file">Your photos (you can pick many at once)</label>
     <input type="file" id="file" accept="image/*" multiple>
     <div id="preview" aria-label="Photo previews"></div>
-    <button class="primary" id="shareBtn" disabled>Share to Mitchelle's wall 🎉</button>
+    <button class="primary" id="shareBtn" disabled>Share to Mitchelle's wall</button>
     <div id="status" role="status"></div>
   </section>
 
   <section class="wish-card" id="messages-form">
-    <h2>Leave Mitchelle a congratulation message 💌</h2>
+    <h2>Leave Mitchelle a congratulation message</h2>
     <p>No photo? No problem. Write her a congratulation message and it will show up here for everyone, and for Mitchelle to read.</p>
     <label for="wishName">Your name</label>
     <input type="text" id="wishName" maxlength="60" placeholder="e.g. Press" autocomplete="name">
     <label for="wishMessage">Your congratulation message</label>
     <textarea id="wishMessage" maxlength="500" placeholder="Congratulations Mitchelle! Wishing you..."></textarea>
-    <button class="primary" id="wishBtn">Send congratulation message 🎓</button>
+    <button class="primary" id="wishBtn">Send congratulation message</button>
     <div id="wishStatus" role="status" style="text-align:center;margin-top:12px;font-size:15px;min-height:20px;"></div>
   </section>
 
@@ -167,16 +216,16 @@
     <h2>Mitchelle's Celebration Wall 🎓</h2>
     <span id="count"></span>
   </div>
-  <div class="admin-bar" id="adminBar"><b>🔐 Admin mode</b><span>You can edit or delete any photo or message.</span><span style="flex:1"></span><button id="adminPw">🔑 Change password</button><button id="adminExit">Exit admin</button></div>
+  <div class="admin-bar" id="adminBar"><b>🔐 Admin mode</b><span>You can edit or delete any photo or message.</span><span style="flex:1"></span><button id="adminPw">Change password</button><button id="adminExit">Exit admin</button></div>
   <div class="filters" id="filters">
     <button data-filter="all" class="active">All</button>
-    <button data-filter="photo">📸 Photos</button>
-    <button data-filter="wish">💌 Messages</button>
+    <button data-filter="photo">Photos</button>
+    <button data-filter="wish">Messages</button>
     <span class="spacer"></span>
-    <button id="shareLinkBtn">🔗 Share wall</button>
-    <button id="downloadAllBtn" class="gold">⬇ Download all photos</button>
+    <button id="shareLinkBtn">Share wall</button>
+    <button id="downloadAllBtn" class="gold">Download all photos</button>
   </div>
-  <div class="grid" id="grid"></div>
+  <div class="grid" id="grid"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
   <div class="empty" id="empty">Nothing on the wall yet. Be the first to share a photo or leave Mitchelle a congratulation message! 🎉</div>
 </main>
 <footer>Made with love for Mitchelle's graduation 🎓<div style="margin-top:14px"><button id="adminIcon" aria-label="Admin login" title="Admin" style="background:none;border:0;cursor:pointer;font-size:22px;opacity:.55;padding:10px;min-width:46px;min-height:46px">🔐</button></div></footer>
@@ -187,12 +236,12 @@
   <div class="lb-meta"><b id="lbWho"></b><span id="lbWhen"></span></div>
   <div class="lb-row">
     <button class="lb-nav" id="lbPrev">← Prev</button>
-    <a class="lb-dl" id="lbDl" href="#">⬇ Download</a>
+    <a class="lb-dl" id="lbDl" href="#">Download</a>
     <button class="lb-nav" id="lbNext">Next →</button>
   </div>
 </div>
 <div class="toast" id="toast" role="status"></div>
-<button class="fab" id="fab">📸 Add photo</button>
+<button class="fab" id="fab">Add photo</button>
 <script>
 const grid = document.getElementById('grid');
 const empty = document.getElementById('empty');
@@ -222,8 +271,8 @@ async function enterAdmin(key){
 }
 function adminButtons(item){
   const row=document.createElement('div'); row.className='admin-actions';
-  const edit=document.createElement('button'); edit.textContent='✏️ Edit';
-  const del=document.createElement('button'); del.textContent='🗑 Delete'; del.className='del';
+  const edit=document.createElement('button'); edit.textContent='Edit';
+  const del=document.createElement('button'); del.textContent='Delete'; del.className='del';
   edit.addEventListener('click', async () => {
     try{
       if(item.kind==='wish'){
@@ -240,7 +289,7 @@ function adminButtons(item){
   });
   del.addEventListener('click', async () => {
     if(!confirm('Delete this '+(item.kind==='wish'?'message':'photo')+' from the wall? This cannot be undone.')) return;
-    try{ await adminCall('DELETE',{kind:item.kind,id:item.id}); toast('🗑 Deleted'); await loadWall(); }
+    try{ await adminCall('DELETE',{kind:item.kind,id:item.id}); toast('Deleted'); await loadWall(); }
     catch(e){ toast(e.message); }
   });
   row.appendChild(edit); row.appendChild(del); return row;
@@ -294,14 +343,14 @@ fileInput.addEventListener('change', async () => {
       const img = document.createElement('img');
       img.src = data; img.alt = 'Photo preview';
       const rm = document.createElement('button'); rm.type='button'; rm.textContent='✕'; rm.setAttribute('aria-label','Remove photo');
-      rm.addEventListener('click', () => { pendingPhotos[idx]=null; wrap.remove(); const left=pendingPhotos.filter(Boolean).length; shareBtn.disabled=!left; shareBtn.textContent=left>1?'Share '+left+' photos to Mitchelle\'s wall 🎉':'Share to Mitchelle\'s wall 🎉'; statusEl.textContent=left?left+(left===1?' photo ready':' photos ready'):''; if(!left) preview.style.display='none'; });
+      rm.addEventListener('click', () => { pendingPhotos[idx]=null; wrap.remove(); const left=pendingPhotos.filter(Boolean).length; shareBtn.disabled=!left; shareBtn.textContent=left>1?'Share '+left+' photos to Mitchelle\'s wall':'Share to Mitchelle\'s wall'; statusEl.textContent=left?left+(left===1?' photo ready':' photos ready'):''; if(!left) preview.style.display='none'; });
       wrap.appendChild(img); wrap.appendChild(rm); preview.appendChild(wrap);
     } catch {}
   }
   preview.style.display = pendingPhotos.length ? 'grid' : 'none';
   shareBtn.disabled = !pendingPhotos.filter(Boolean).length;
   shareBtn.textContent = pendingPhotos.length > 1
-    ? 'Share ' + pendingPhotos.length + ' photos to Mitchelle\'s wall 🎉'
+    ? 'Share ' + pendingPhotos.length + ' photos to Mitchelle\'s wall'
     : 'Share to Mitchelle\'s wall 🎉';
   statusEl.textContent = pendingPhotos.length
     ? pendingPhotos.length + (pendingPhotos.length === 1 ? ' photo ready' : ' photos ready')
@@ -358,6 +407,7 @@ async function loadWall() {
     document.getElementById('statPhotos').textContent = photos.length;
     document.getElementById('statWishes').textContent = wishes.length;
     updateTop();
+    document.getElementById('heroFact').textContent = photos.length + ' photos and ' + wishes.length + ' messages shared so far';
     const items = [
       ...photos.map(x => ({ kind: 'photo', ...x })),
       ...wishes.map(x => ({ kind: 'wish', ...x }))
@@ -411,7 +461,7 @@ function renderWall() {
       }
       const dl = document.createElement('a');
       dl.className = 'dl';
-      dl.textContent = '⬇ Download photo';
+      dl.textContent = 'Download photo';
       dl.href = '#';
       dl.addEventListener('click', async (e) => {
         e.preventDefault();
@@ -424,7 +474,7 @@ function renderWall() {
           document.body.appendChild(a);
           a.click();
           a.remove();
-          dl.textContent = '⬇ Download photo';
+          dl.textContent = 'Download photo';
         } catch {
           dl.textContent = 'Try again';
         }
@@ -482,7 +532,7 @@ document.getElementById('downloadAllBtn').addEventListener('click', async (e) =>
   for(const p of photos){ btn.textContent='Downloading '+(++n)+' of '+photos.length+'...';
     try{ const src=await fetchImage(p.id); const a=document.createElement('a'); a.href=src; a.download='mitchelle-graduation-'+p.id.slice(0,8)+'.jpg'; document.body.appendChild(a); a.click(); a.remove(); await new Promise(r=>setTimeout(r,450)); }catch{}
   }
-  btn.textContent='⬇ Download all photos'; btn.disabled=false; toast('⬇ '+photos.length+' photos sent to your downloads');
+  btn.textContent='Download all photos'; btn.disabled=false; toast('⬇ '+photos.length+' photos sent to your downloads');
 });
 document.getElementById('filters').addEventListener('click', e => {
   const b=e.target.closest('button[data-filter]'); if(!b) return;
@@ -493,14 +543,15 @@ document.getElementById('filters').addEventListener('click', e => {
 // lightbox
 const lb=document.getElementById('lightbox');
 function photoItems(){ return wallItems.filter(x=>x.kind==='photo'); }
-async function openLightbox(id){ const photos=photoItems(); lbIndex=Math.max(0,photos.findIndex(x=>x.id===id)); await showLightbox(); lb.classList.add('open'); document.body.style.overflow='hidden'; }
+let lbReturnFocus=null;
+async function openLightbox(id){ lbReturnFocus=document.activeElement; const photos=photoItems(); lbIndex=Math.max(0,photos.findIndex(x=>x.id===id)); await showLightbox(); lb.classList.add('open'); document.body.style.overflow='hidden'; }
 async function showLightbox(){ const photos=photoItems(); const p=photos[lbIndex]; if(!p) return;
   document.getElementById('lbImg').src=await fetchImage(p.id);
   document.getElementById('lbWho').textContent=(p.name?'From '+p.name:'From a friend')+'  ·  '+(lbIndex+1)+' of '+photos.length;
   document.getElementById('lbWhen').textContent=timeAgo(p.created_at);
   const dl=document.getElementById('lbDl'); dl.href=await fetchImage(p.id); dl.download='mitchelle-graduation-'+p.id.slice(0,8)+'.jpg';
 }
-function closeLightbox(){ lb.classList.remove('open'); document.body.style.overflow=''; }
+function closeLightbox(){ lb.classList.remove('open'); document.body.style.overflow=''; if(lbReturnFocus) lbReturnFocus.focus(); }
 document.getElementById('lbClose').addEventListener('click',closeLightbox);
 lb.addEventListener('click',e=>{ if(e.target===lb) closeLightbox(); });
 document.getElementById('lbPrev').addEventListener('click',async()=>{ const n=photoItems().length; lbIndex=(lbIndex-1+n)%n; await showLightbox(); });
