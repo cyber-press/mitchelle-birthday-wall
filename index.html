@@ -315,6 +315,7 @@ let adminKey = sessionStorage.getItem('mw-admin') || '';
 const EMOJIS = ['❤️','🎉','👏','🔥','😍'];
 let reactionCounts = {};
 let commentData = {};
+const openThreads = new Set();
 let myReactions = JSON.parse(localStorage.getItem('mw-my-reactions') || '{}');
 let visitorId = localStorage.getItem('mw-visitor') || '';
 if(!visitorId){ visitorId = (crypto.randomUUID ? crypto.randomUUID() : 'v'+Date.now()+Math.random().toString(16).slice(2)); localStorage.setItem('mw-visitor', visitorId); }
@@ -346,24 +347,37 @@ async function postComment(postId, message, parentId){
   commentData[postId].push(data.comment);
 }
 function commentForm(postId, parentId, placeholder){
+  const wrap=document.createElement('div');
+  let nameInput=null;
+  if(!localStorage.getItem('mw-name')){
+    nameInput=document.createElement('input'); nameInput.type='text'; nameInput.maxLength=60;
+    nameInput.placeholder='Your name'; nameInput.setAttribute('aria-label','Your name');
+    nameInput.style.cssText='width:100%;padding:12px 14px;border:1.5px solid #ddd3c4;border-radius:999px;font-size:16px;font-family:inherit;background:#fffdf8;color:var(--ink);margin-bottom:8px';
+    wrap.appendChild(nameInput);
+  }
   const form=document.createElement('div'); form.className='comment-form' + (parentId ? ' reply-form' : '');
+  if(parentId) form.style.marginLeft='0';
   const input=document.createElement('input'); input.type='text'; input.maxLength=500;
   input.placeholder = placeholder || 'Write a comment...';
   input.setAttribute('aria-label', placeholder || 'Write a comment');
   const btn=document.createElement('button'); btn.type='button'; btn.textContent='Post';
   const send=async()=>{
     const message=input.value.trim(); if(!message){ input.focus(); return; }
-    if(!localStorage.getItem('mw-name')){
-      const n=prompt('Your name'); if(n===null) return; rememberName(n.trim());
+    if(nameInput){
+      const n=nameInput.value.trim();
+      if(!n){ nameInput.focus(); toast('Add your name first'); return; }
+      rememberName(n);
     }
     btn.disabled=true;
-    try{ await postComment(postId, message, parentId); renderWall(); toast('Comment posted'); }
+    try{ await postComment(postId, message, parentId); openThreads.add(postId); renderWall(); toast('Comment posted'); }
     catch(e){ toast(e.message); btn.disabled=false; }
   };
   btn.addEventListener('click', send);
   input.addEventListener('keydown', e=>{ if(e.key==='Enter') send(); });
   form.appendChild(input); form.appendChild(btn);
-  return form;
+  wrap.appendChild(form);
+  if(parentId) wrap.className='reply-form';
+  return wrap;
 }
 function commentNode(postId, c, isReply){
   const wrap=document.createElement('div');
@@ -398,7 +412,7 @@ function commentNode(postId, c, isReply){
   return wrap;
 }
 function commentsSection(postId){
-  const sec=document.createElement('div'); sec.className='comments'; sec.id='comments-'+postId;
+  const sec=document.createElement('div'); sec.className='comments' + (openThreads.has(postId) ? ' open' : ''); sec.id='comments-'+postId;
   const all=commentData[postId] || [];
   const tops=all.filter(c=>!c.parent_id);
   if(!tops.length){
@@ -450,7 +464,7 @@ function reactionRow(postId){
   chatBtn.addEventListener('click', ev => {
     ev.stopPropagation();
     const sec=document.getElementById('comments-'+postId);
-    if(sec){ sec.classList.toggle('open'); if(sec.classList.contains('open')){ const inp=sec.querySelector('.comment-form input'); if(inp) inp.focus(); } }
+    if(sec){ sec.classList.toggle('open'); if(sec.classList.contains('open')) openThreads.add(postId); else openThreads.delete(postId); if(sec.classList.contains('open')){ const inp=sec.querySelector('.comment-form input'); if(inp) inp.focus(); } }
     else { document.getElementById('wall').scrollIntoView({behavior:'smooth'}); }
   });
   row.appendChild(btn); row.appendChild(chatBtn); row.appendChild(picker);
