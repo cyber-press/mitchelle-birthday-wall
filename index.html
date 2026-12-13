@@ -402,6 +402,21 @@
   .fb-act.mine{ color:#0866ff; }
   .fb-act.mine svg{ stroke:#0866ff; fill:#0866ff; }
   .fb-act .my-emoji{ font-size:20px; line-height:1; }
+
+  /* Hero cleanup */
+  .hero::after{ display:none; }
+  .hero{ padding:clamp(22px,5vw,40px); }
+  .hero h1{ font-size:clamp(30px,7vw,46px); margin:6px 0 10px; }
+  .hero p{ font-size:16.5px; line-height:1.55; max-width:56ch; }
+  .hero-actions{ margin-top:18px; }
+  .hero-actions a{ flex:1; justify-content:center; text-align:center; }
+  .tabs{ background:#e9e4da; border-radius:999px; padding:5px; margin:0 16px 12px; }
+  @media (min-width:1112px){ .tabs{ margin-left:auto; margin-right:auto; } }
+  .tabs a{ border-radius:999px; }
+  .fab{ opacity:0; pointer-events:none; transform:translateY(12px); transition:opacity .25s ease, transform .25s ease; }
+  .fab.show{ opacity:1; pointer-events:auto; transform:none; }
+  .stats{ margin-bottom:18px; }
+  .stat{ padding:16px 20px; }
 </style>
 </head>
 <body>
@@ -410,7 +425,6 @@
   <div class="topbar-inner">
     <div class="logo">M</div>
     <div class="brand"><b>Mitchelle's Graduation</b><span>Celebration wall</span></div>
-    <div class="count-pill" id="topCount">🎓 Loading...</div>
   </div>
   <nav class="tabs">
     <a href="#share" class="active" id="tabShare">Add photo</a>
@@ -421,8 +435,7 @@
   <div class="hero">
     <div class="eyebrow">She did it 🎉</div>
     <h1>Congratulations, Mitchelle! 🎓</h1>
-    <p id="heroFact" style="font-weight:800;color:#e8b877;margin-bottom:8px"></p>
-    <p>Mitchelle just graduated! Share your favorite photos of her, or with her, leave her a congratulation message, and help fill her graduation wall. She can download every picture straight to her phone.</p>
+    <p>Share your favorite photos of her and leave a congratulation message. She can download every picture to her phone.</p>
     <div class="hero-actions">
       <a class="gold" href="#share">Add your photo</a>
       <a class="ghost" href="#messages-form">Leave a message</a>
@@ -930,7 +943,6 @@ async function loadWall() {
     document.getElementById('statPhotos').textContent = photos.length;
     document.getElementById('statWishes').textContent = wishes.length;
     updateTop();
-    document.getElementById('heroFact').textContent = photos.length + ' photos and ' + wishes.length + ' messages shared so far';
     const items = [
       ...photos.map(x => ({ kind: 'photo', ...x })),
       ...wishes.map(x => ({ kind: 'wish', ...x }))
@@ -1033,11 +1045,13 @@ document.getElementById('wishBtn').addEventListener('click', async () => {
 
 function updateTop() {
   const total = Number(document.getElementById('statPhotos').textContent || 0) + Number(document.getElementById('statWishes').textContent || 0);
-  document.getElementById('topCount').textContent = '🎓 ' + total + ' shared';
-}
+  }
 ['dragenter','dragover'].forEach(ev=>fileInput.addEventListener(ev,e=>{e.preventDefault();fileInput.classList.add('dragover');}));
 ['dragleave','drop'].forEach(ev=>fileInput.addEventListener(ev,e=>{e.preventDefault();fileInput.classList.remove('dragover');}));
 fileInput.addEventListener('drop',e=>{ if(e.dataTransfer.files.length){ fileInput.files=e.dataTransfer.files; fileInput.dispatchEvent(new Event('change')); }});
+(function(){ const fab=document.getElementById('fab'); const hero=document.querySelector('.hero');
+  const io=new IntersectionObserver(es=>{ fab.classList.toggle('show', !es[0].isIntersecting); },{threshold:0});
+  if(hero) io.observe(hero); })();
 document.getElementById('fab').addEventListener('click',()=>{ document.getElementById('share').scrollIntoView({behavior:'smooth'}); setTimeout(()=>fileInput.focus(),500); });
 document.getElementById('shareLinkBtn').addEventListener('click', async () => {
   const url='https://mitchelle-graduation-wall.pages.dev/';
@@ -1105,13 +1119,11 @@ if(new URLSearchParams(location.search).has('admin')){
 loadWall();
 setInterval(() => { if (!document.hidden) { function updateTop() {
   const total = Number(document.getElementById('statPhotos').textContent || 0) + Number(document.getElementById('statWishes').textContent || 0);
-  document.getElementById('topCount').textContent = '🎓 ' + total + ' shared';
-}
+  }
 loadWall(); } }, 30000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { function updateTop() {
   const total = Number(document.getElementById('statPhotos').textContent || 0) + Number(document.getElementById('statWishes').textContent || 0);
-  document.getElementById('topCount').textContent = '🎓 ' + total + ' shared';
-}
+  }
 loadWall(); } });
 
 (function(){
