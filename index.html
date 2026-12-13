@@ -185,6 +185,30 @@
   .lb-reactions .react-summary .chip{ background:rgba(255,255,255,.14); border-color:rgba(255,255,255,.3); color:#fff; }
   .lb-reactions .react-summary .chip b{ color:#fff; }
   @media (prefers-reduced-motion: reduce){ .react-picker.open{ animation:none; } }
+
+  /* Icon actions + comments, Facebook style */
+  .icon-btn{ width:46px; height:46px; border-radius:50%; border:1.5px solid var(--line); background:#fff; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; position:relative; padding:0; }
+  .icon-btn svg{ width:23px; height:23px; stroke:var(--ink); fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .icon-btn.mine{ background:var(--accent-soft); border-color:var(--accent); }
+  .icon-btn.mine svg{ stroke:var(--accent); }
+  .icon-btn .badge{ position:absolute; top:-5px; right:-5px; background:var(--accent); color:#fff; font-size:11px; font-weight:800; min-width:20px; height:20px; border-radius:999px; display:grid; place-items:center; padding:0 5px; }
+  .comments{ display:none; margin-top:14px; border-top:1px solid var(--line); padding-top:12px; }
+  .comments.open{ display:block; }
+  .comment{ display:flex; gap:9px; margin-bottom:12px; }
+  .comment .avatar{ width:34px; height:34px; border-radius:50%; background:var(--ink); color:#fff; display:grid; place-items:center; font-weight:800; font-size:14px; flex:none; }
+  .comment .bubble{ background:#f7f2e9; border-radius:14px; padding:9px 13px; flex:1; min-width:0; }
+  .comment .cname{ font-weight:800; font-size:14px; }
+  .comment .ctext{ font-size:15px; line-height:1.45; overflow-wrap:anywhere; }
+  .comment .cmeta{ font-size:12.5px; color:var(--muted); margin-top:4px; display:flex; gap:14px; }
+  .comment .cmeta button{ background:none; border:0; color:var(--muted); font-weight:800; font-size:12.5px; cursor:pointer; padding:4px 0; font-family:inherit; }
+  .replies{ margin-left:43px; }
+  .comment-form{ display:flex; gap:8px; margin-top:6px; }
+  .comment-form input{ flex:1; min-width:0; padding:12px 14px; border:1.5px solid #ddd3c4; border-radius:999px; font-size:16px; font-family:inherit; background:#fffdf8; color:var(--ink); }
+  .comment-form button{ padding:12px 18px; border:0; border-radius:999px; background:var(--accent); color:#fff; font-weight:800; cursor:pointer; font-family:inherit; min-height:46px; }
+  .reply-form{ margin:8px 0 12px 43px; }
+  .no-comments{ color:var(--muted); font-size:14.5px; margin-bottom:10px; }
+  .lb-reactions .icon-btn{ background:rgba(255,255,255,.14); border-color:rgba(255,255,255,.35); }
+  .lb-reactions .icon-btn svg{ stroke:#fff; }
 </style>
 </head>
 <body>
@@ -290,6 +314,7 @@ let firstLoad = true;
 let adminKey = sessionStorage.getItem('mw-admin') || '';
 const EMOJIS = ['❤️','🎉','👏','🔥','😍'];
 let reactionCounts = {};
+let commentData = {};
 let myReactions = JSON.parse(localStorage.getItem('mw-my-reactions') || '{}');
 let visitorId = localStorage.getItem('mw-visitor') || '';
 if(!visitorId){ visitorId = (crypto.randomUUID ? crypto.randomUUID() : 'v'+Date.now()+Math.random().toString(16).slice(2)); localStorage.setItem('mw-visitor', visitorId); }
@@ -305,6 +330,86 @@ async function react(postId, emoji){
     if(lb.classList.contains('open')) renderLbReactions();
   }catch(e){ toast(e.message); }
 }
+
+const SMILEY = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c.8 1.2 2 1.8 3.5 1.8s2.7-.6 3.5-1.8"/><circle cx="9" cy="10" r=".6" fill="currentColor"/><circle cx="15" cy="10" r=".6" fill="currentColor"/></svg>';
+const CHAT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/></svg>';
+function commentCount(postId){ return (commentData[postId] || []).length; }
+async function loadComments(){
+  try{ const r = await fetch('/api/comments', {cache:'no-store'}); if(r.ok) commentData = (await r.json()).comments || {}; }catch{}
+}
+async function postComment(postId, message, parentId){
+  const name = localStorage.getItem('mw-name') || '';
+  const res = await fetch('/api/comments', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({post_id:postId, name, message, parent_id:parentId || ''}) });
+  const data = await res.json();
+  if(!res.ok) throw new Error(data.error || 'Comment failed');
+  if(!commentData[postId]) commentData[postId] = [];
+  commentData[postId].push(data.comment);
+}
+function commentForm(postId, parentId, placeholder){
+  const form=document.createElement('div'); form.className='comment-form' + (parentId ? ' reply-form' : '');
+  const input=document.createElement('input'); input.type='text'; input.maxLength=500;
+  input.placeholder = placeholder || 'Write a comment...';
+  input.setAttribute('aria-label', placeholder || 'Write a comment');
+  const btn=document.createElement('button'); btn.type='button'; btn.textContent='Post';
+  const send=async()=>{
+    const message=input.value.trim(); if(!message){ input.focus(); return; }
+    if(!localStorage.getItem('mw-name')){
+      const n=prompt('Your name'); if(n===null) return; rememberName(n.trim());
+    }
+    btn.disabled=true;
+    try{ await postComment(postId, message, parentId); renderWall(); toast('Comment posted'); }
+    catch(e){ toast(e.message); btn.disabled=false; }
+  };
+  btn.addEventListener('click', send);
+  input.addEventListener('keydown', e=>{ if(e.key==='Enter') send(); });
+  form.appendChild(input); form.appendChild(btn);
+  return form;
+}
+function commentNode(postId, c, isReply){
+  const wrap=document.createElement('div');
+  const row=document.createElement('div'); row.className='comment';
+  const av=document.createElement('div'); av.className='avatar'; av.textContent=(c.name || 'F').trim().charAt(0).toUpperCase();
+  const bubble=document.createElement('div'); bubble.className='bubble';
+  const nm=document.createElement('div'); nm.className='cname'; nm.textContent=c.name || 'A friend';
+  const tx=document.createElement('div'); tx.className='ctext'; tx.textContent=c.message;
+  const meta=document.createElement('div'); meta.className='cmeta';
+  const when=document.createElement('span'); when.textContent=timeAgo(c.created_at);
+  meta.appendChild(when);
+  if(!isReply){
+    const rb=document.createElement('button'); rb.type='button'; rb.textContent='Reply';
+    rb.addEventListener('click', ()=>{
+      const existing=wrap.querySelector(':scope > .comment-form');
+      if(existing){ existing.remove(); return; }
+      const f=commentForm(postId, c.id, 'Reply to ' + (c.name || 'friend') + '...');
+      wrap.appendChild(f); f.querySelector('input').focus();
+    });
+    meta.appendChild(rb);
+  }
+  bubble.appendChild(nm); bubble.appendChild(tx); bubble.appendChild(meta);
+  row.appendChild(av); row.appendChild(bubble); wrap.appendChild(row);
+  if(!isReply){
+    const replies=(commentData[postId] || []).filter(x=>x.parent_id===c.id);
+    if(replies.length){
+      const holder=document.createElement('div'); holder.className='replies';
+      for(const r of replies) holder.appendChild(commentNode(postId, r, true));
+      wrap.appendChild(holder);
+    }
+  }
+  return wrap;
+}
+function commentsSection(postId){
+  const sec=document.createElement('div'); sec.className='comments'; sec.id='comments-'+postId;
+  const all=commentData[postId] || [];
+  const tops=all.filter(c=>!c.parent_id);
+  if(!tops.length){
+    const none=document.createElement('div'); none.className='no-comments';
+    none.textContent='No comments yet. Be the first to congratulate Mitchelle.';
+    sec.appendChild(none);
+  }
+  for(const c of tops) sec.appendChild(commentNode(postId, c, false));
+  sec.appendChild(commentForm(postId, '', 'Write a comment...'));
+  return sec;
+}
 function reactionRow(postId){
   const row=document.createElement('div'); row.className='reactions';
   const counts = reactionCounts[postId] || {};
@@ -318,10 +423,11 @@ function reactionRow(postId){
     }
     row.appendChild(sum);
   }
-  const btn=document.createElement('button'); btn.type='button'; btn.className='react-btn';
+  const btn=document.createElement('button'); btn.type='button'; btn.className='icon-btn';
+  btn.innerHTML = SMILEY;
+  btn.title='React';
   const mine = myReactions[postId];
-  btn.textContent = mine ? mine + ' Reacted' : 'React';
-  if(mine) btn.classList.add('mine');
+  if(mine){ btn.classList.add('mine'); const bd=document.createElement('span'); bd.className='badge'; bd.textContent=mine; btn.appendChild(bd); }
   btn.setAttribute('aria-label','React to this post');
   const picker=document.createElement('span'); picker.className='react-picker';
   for(const e of EMOJIS){
@@ -336,7 +442,18 @@ function reactionRow(postId){
     document.querySelectorAll('.react-picker.open').forEach(x=>{ if(x!==picker) x.classList.remove('open'); });
     picker.classList.toggle('open');
   });
-  row.appendChild(btn); row.appendChild(picker);
+  const chatBtn=document.createElement('button'); chatBtn.type='button'; chatBtn.className='icon-btn';
+  chatBtn.innerHTML = CHAT; chatBtn.title='Comment';
+  chatBtn.setAttribute('aria-label','Leave a comment');
+  const cc=commentCount(postId);
+  if(cc){ const bd=document.createElement('span'); bd.className='badge'; bd.textContent=cc; chatBtn.appendChild(bd); }
+  chatBtn.addEventListener('click', ev => {
+    ev.stopPropagation();
+    const sec=document.getElementById('comments-'+postId);
+    if(sec){ sec.classList.toggle('open'); if(sec.classList.contains('open')){ const inp=sec.querySelector('.comment-form input'); if(inp) inp.focus(); } }
+    else { document.getElementById('wall').scrollIntoView({behavior:'smooth'}); }
+  });
+  row.appendChild(btn); row.appendChild(chatBtn); row.appendChild(picker);
   return row;
 }
 document.addEventListener('click', () => document.querySelectorAll('.react-picker.open').forEach(x=>x.classList.remove('open')));
@@ -493,6 +610,7 @@ async function loadWall() {
       fetch('/api/reactions', { cache: 'no-store' }).catch(() => null)
     ]);
     if (reactRes && reactRes.ok) reactionCounts = (await reactRes.json()).reactions || {};
+    await loadComments();
     const photos = (await photoRes.json()).photos || [];
     const wishes = (await wishRes.json()).wishes || [];
     document.getElementById('statPhotos').textContent = photos.length;
@@ -524,7 +642,7 @@ function renderWall() {
         from.textContent = item.name ? '— ' + item.name : '— A friend';
         if (!seenIds.has(item.id)) { card.classList.add('new'); const b=document.createElement('span'); b.className='new-badge'; b.textContent='NEW'; from.appendChild(b); }
         const when = document.createElement('div'); when.className='when'; when.textContent = timeAgo(item.created_at);
-        card.appendChild(msg); card.appendChild(from); card.appendChild(when); card.appendChild(reactionRow(item.id)); if(adminKey) card.appendChild(adminButtons(item)); grid.appendChild(card);
+        card.appendChild(msg); card.appendChild(from); card.appendChild(when); card.appendChild(reactionRow(item.id)); card.appendChild(commentsSection(item.id)); if(adminKey) card.appendChild(adminButtons(item)); grid.appendChild(card);
         continue;
       }
       const p = item;
@@ -570,7 +688,7 @@ function renderWall() {
           dl.textContent = 'Try again';
         }
       });
-      meta.appendChild(reactionRow(p.id)); meta.appendChild(dl); if(adminKey) meta.appendChild(adminButtons(p));
+      meta.appendChild(reactionRow(p.id)); meta.appendChild(commentsSection(p.id)); meta.appendChild(dl); if(adminKey) meta.appendChild(adminButtons(p));
       card.appendChild(img);
       card.appendChild(meta);
       grid.appendChild(card);
