@@ -9,7 +9,6 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://mitchelle-graduation-wall.pages.dev/">
 <title>Congratulations Mitchelle! 🎓 Graduation Wall</title>
-<meta name="description" content="Share your favorite photos of Mitchelle for her graduation. Everyone can see the wall, and Mitchelle can download every picture.">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #f5f2ed; color: #243344; }
@@ -70,6 +69,37 @@
   .wish .from { margin-top: 14px; font-weight: 800; color: #9c5924; font-size: 15px; }
   .empty { text-align: center; color: #6b7a8c; background: #fff; border: 1.5px dashed #d8cfbf; border-radius: 18px; padding: 44px 20px; font-size: 16.5px; line-height: 1.6; margin-bottom: 40px; }
   footer { text-align: center; color: #8a97a6; font-size: 14px; padding: 0 20px 40px; }
+
+  .filters { display:flex; gap:8px; flex-wrap:wrap; margin:0 0 18px; }
+  .filters button { padding:11px 18px; border-radius:999px; border:1.5px solid #ddd3c4; background:#fff; color:#4c5a6b; font-weight:800; font-size:15px; cursor:pointer; min-height:46px; font-family:inherit; }
+  .filters button.active { background:#243344; color:#fff; border-color:#243344; }
+  .filters .spacer { flex:1; }
+  .filters button.gold { background:#c17a35; color:#fff; border-color:#c17a35; }
+  .card img { cursor:zoom-in; }
+  .when { color:#8a97a6; font-size:13px; margin-top:2px; }
+  .wish .when { margin-top:10px; }
+  .card.new, .wish.new { outline:3px solid #e8b877; outline-offset:2px; }
+  .new-badge { display:inline-block; background:#c17a35; color:#fff; font-size:11px; font-weight:800; letter-spacing:.06em; padding:3px 8px; border-radius:999px; margin-left:8px; vertical-align:2px; }
+  #preview .thumb { position:relative; }
+  #preview .thumb button { position:absolute; top:6px; right:6px; width:30px; height:30px; border-radius:50%; border:0; background:rgba(36,51,68,.85); color:#fff; font-size:16px; font-weight:800; cursor:pointer; line-height:1; }
+  input[type="file"].dragover { border-color:#c17a35; background:#f7ead6; }
+  .lightbox { position:fixed; inset:0; z-index:50; background:rgba(18,26,36,.94); display:none; flex-direction:column; align-items:center; justify-content:center; padding:18px; }
+  .lightbox.open { display:flex; }
+  .lightbox img { max-width:100%; max-height:72vh; border-radius:16px; object-fit:contain; }
+  .lb-meta { color:#fff; text-align:center; margin-top:14px; font-size:16px; }
+  .lb-meta span { color:#c9d2dd; font-size:14px; display:block; margin-top:3px; }
+  .lb-row { display:flex; gap:10px; margin-top:16px; flex-wrap:wrap; justify-content:center; }
+  .lb-row button, .lb-row a { padding:13px 20px; border-radius:12px; border:0; font-weight:800; font-size:15px; cursor:pointer; text-decoration:none; font-family:inherit; min-height:48px; display:inline-flex; align-items:center; }
+  .lb-nav { background:rgba(255,255,255,.14); color:#fff; }
+  .lb-dl { background:#c17a35; color:#fff; }
+  .lb-close { position:absolute; top:14px; right:14px; width:46px; height:46px; border-radius:50%; border:0; background:rgba(255,255,255,.14); color:#fff; font-size:22px; cursor:pointer; }
+  .toast { position:fixed; left:50%; bottom:92px; transform:translateX(-50%) translateY(20px); background:#243344; color:#fff; padding:14px 22px; border-radius:14px; font-weight:700; font-size:15px; opacity:0; pointer-events:none; transition:.25s; z-index:60; max-width:92vw; text-align:center; box-shadow:0 10px 30px rgba(0,0,0,.3); }
+  .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  .fab { position:fixed; right:16px; bottom:16px; z-index:40; background:#c17a35; color:#fff; border:0; border-radius:999px; padding:16px 22px; font-weight:800; font-size:16px; cursor:pointer; box-shadow:0 10px 26px rgba(36,51,68,.35); font-family:inherit; min-height:56px; }
+  @media (min-width:900px){ .fab{ display:none; } .toast{ bottom:28px; } }
+  .confetti { position:fixed; top:-12px; z-index:70; pointer-events:none; border-radius:2px; animation:fall linear forwards; }
+  @keyframes fall { to { transform:translateY(105vh) rotate(720deg); opacity:.9; } }
+  @media (prefers-reduced-motion: reduce){ .confetti{ display:none; } }
 </style>
 </head>
 <body>
@@ -128,11 +158,31 @@
     <h2>Mitchelle's Celebration Wall 🎓</h2>
     <span id="count"></span>
   </div>
+  <div class="filters" id="filters">
+    <button data-filter="all" class="active">All</button>
+    <button data-filter="photo">📸 Photos</button>
+    <button data-filter="wish">💌 Messages</button>
+    <span class="spacer"></span>
+    <button id="shareLinkBtn">🔗 Share wall</button>
+    <button id="downloadAllBtn" class="gold">⬇ Download all photos</button>
+  </div>
   <div class="grid" id="grid"></div>
   <div class="empty" id="empty">Nothing on the wall yet. Be the first to share a photo or leave Mitchelle a congratulation message! 🎉</div>
 </main>
 <footer>Made with love for Mitchelle's graduation 🎓</footer>
 
+<div class="lightbox" id="lightbox" role="dialog" aria-label="Photo viewer">
+  <button class="lb-close" id="lbClose" aria-label="Close">✕</button>
+  <img id="lbImg" alt="Graduation photo for Mitchelle">
+  <div class="lb-meta"><b id="lbWho"></b><span id="lbWhen"></span></div>
+  <div class="lb-row">
+    <button class="lb-nav" id="lbPrev">← Prev</button>
+    <a class="lb-dl" id="lbDl" href="#">⬇ Download</a>
+    <button class="lb-nav" id="lbNext">Next →</button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<button class="fab" id="fab">📸 Add photo</button>
 <script>
 const grid = document.getElementById('grid');
 const empty = document.getElementById('empty');
@@ -143,6 +193,18 @@ const fileInput = document.getElementById('file');
 const preview = document.getElementById('preview');
 let pendingPhotos = [];
 const imageCache = new Map();
+let wallItems = [];
+let activeFilter = 'all';
+let lbIndex = 0;
+const seenIds = new Set(JSON.parse(localStorage.getItem('mw-seen') || '[]'));
+let firstLoad = true;
+function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),3400); }
+function timeAgo(ts){ const d=Date.now()-ts; const m=Math.floor(d/60000); if(m<1) return 'just now'; if(m<60) return m+(m===1?' minute ago':' minutes ago'); const h=Math.floor(m/60); if(h<24) return h+(h===1?' hour ago':' hours ago'); const days=Math.floor(h/24); if(days<7) return days+(days===1?' day ago':' days ago'); return new Date(ts).toLocaleDateString(undefined,{month:'short',day:'numeric'}); }
+function confetti(){ const colors=['#c17a35','#e8b877','#243344','#7a4a1f','#fff']; for(let i=0;i<70;i++){ const c=document.createElement('div'); c.className='confetti'; const sz=6+Math.random()*7; c.style.cssText='left:'+(Math.random()*100)+'vw;width:'+sz+'px;height:'+(sz*0.5)+'px;background:'+colors[i%colors.length]+';animation-duration:'+(1.6+Math.random()*1.6)+'s;animation-delay:'+(Math.random()*0.35)+'s;transform:rotate('+(Math.random()*360)+'deg)'; document.body.appendChild(c); setTimeout(()=>c.remove(),3800);} }
+const savedName = localStorage.getItem('mw-name') || '';
+if(savedName){ document.getElementById('name').value=savedName; document.getElementById('wishName').value=savedName; }
+function rememberName(n){ if(n){ localStorage.setItem('mw-name',n); document.getElementById('name').value=n; document.getElementById('wishName').value=n; } }
+
 
 function compress(file) {
   return new Promise((resolve, reject) => {
@@ -179,13 +241,17 @@ fileInput.addEventListener('change', async () => {
     try {
       const data = await compress(file);
       pendingPhotos.push(data);
+      const idx = pendingPhotos.length - 1;
+      const wrap = document.createElement('div'); wrap.className='thumb';
       const img = document.createElement('img');
       img.src = data; img.alt = 'Photo preview';
-      preview.appendChild(img);
+      const rm = document.createElement('button'); rm.type='button'; rm.textContent='✕'; rm.setAttribute('aria-label','Remove photo');
+      rm.addEventListener('click', () => { pendingPhotos[idx]=null; wrap.remove(); const left=pendingPhotos.filter(Boolean).length; shareBtn.disabled=!left; shareBtn.textContent=left>1?'Share '+left+' photos to Mitchelle\'s wall 🎉':'Share to Mitchelle\'s wall 🎉'; statusEl.textContent=left?left+(left===1?' photo ready':' photos ready'):''; if(!left) preview.style.display='none'; });
+      wrap.appendChild(img); wrap.appendChild(rm); preview.appendChild(wrap);
     } catch {}
   }
   preview.style.display = pendingPhotos.length ? 'grid' : 'none';
-  shareBtn.disabled = !pendingPhotos.length;
+  shareBtn.disabled = !pendingPhotos.filter(Boolean).length;
   shareBtn.textContent = pendingPhotos.length > 1
     ? 'Share ' + pendingPhotos.length + ' photos to Mitchelle\'s wall 🎉'
     : 'Share to Mitchelle\'s wall 🎉';
@@ -197,10 +263,10 @@ fileInput.addEventListener('change', async () => {
 shareBtn.addEventListener('click', async () => {
   if (!pendingPhotos.length) return;
   shareBtn.disabled = true;
-  const name = document.getElementById('name').value.trim();
+  const name = document.getElementById('name').value.trim(); rememberName(name);
   let done = 0, failed = 0;
-  for (const image_data of pendingPhotos) {
-    statusEl.textContent = 'Sharing photo ' + (done + failed + 1) + ' of ' + pendingPhotos.length + '...';
+  for (const image_data of pendingPhotos.filter(Boolean)) {
+    statusEl.textContent = 'Sharing photo ' + (done + failed + 1) + ' of ' + pendingPhotos.filter(Boolean).length + '...';
     try {
       const res = await fetch('/api/photos', {
         method: 'POST',
@@ -213,6 +279,7 @@ shareBtn.addEventListener('click', async () => {
       done++;
     } catch { failed++; }
   }
+  if (!failed && done) { confetti(); toast('🎉 Your '+(done===1?'photo is':done+' photos are')+' on the wall!'); document.getElementById('wall').scrollIntoView({behavior:'smooth'}); }
   statusEl.textContent = failed
     ? done + ' shared, ' + failed + ' could not upload. Try those again.'
     : '🎉 ' + (done === 1 ? 'Your photo is' : done + ' photos are') + ' on Mitchelle\'s wall!';
@@ -247,8 +314,18 @@ async function loadWall() {
       ...photos.map(x => ({ kind: 'photo', ...x })),
       ...wishes.map(x => ({ kind: 'wish', ...x }))
     ].sort((a, b) => b.created_at - a.created_at);
-    countEl.textContent = items.length ? items.length + (items.length === 1 ? ' post' : ' posts') + ' shared with love' : '';
+    wallItems = items;
+    if (firstLoad) { items.forEach(x=>seenIds.add(x.id)); localStorage.setItem('mw-seen', JSON.stringify([...seenIds].slice(-300))); firstLoad=false; }
+    renderWall();
+  } catch {
+    countEl.textContent = 'Could not load the wall. Pull to refresh.';
+  }
+}
+function renderWall() {
+    const items = wallItems.filter(x => activeFilter==='all' || x.kind===activeFilter);
+    countEl.textContent = wallItems.length ? wallItems.length + (wallItems.length === 1 ? ' post' : ' posts') + ' shared with love' : '';
     empty.style.display = items.length ? 'none' : 'block';
+    empty.textContent = wallItems.length ? 'Nothing here yet in this view.' : 'Nothing on the wall yet. Be the first to share a photo or leave Mitchelle a congratulation message! 🎉';
     grid.textContent = '';
     for (const item of items) {
       if (item.kind === 'wish') {
@@ -256,7 +333,9 @@ async function loadWall() {
         const msg = document.createElement('div'); msg.className = 'msg'; msg.textContent = item.message;
         const from = document.createElement('div'); from.className = 'from';
         from.textContent = item.name ? '— ' + item.name : '— A friend';
-        card.appendChild(msg); card.appendChild(from); grid.appendChild(card);
+        if (!seenIds.has(item.id)) { card.classList.add('new'); const b=document.createElement('span'); b.className='new-badge'; b.textContent='NEW'; from.appendChild(b); }
+        const when = document.createElement('div'); when.className='when'; when.textContent = timeAgo(item.created_at);
+        card.appendChild(msg); card.appendChild(from); card.appendChild(when); grid.appendChild(card);
         continue;
       }
       const p = item;
@@ -266,12 +345,16 @@ async function loadWall() {
       img.alt = 'Graduation photo for Mitchelle' + (p.name ? ' from ' + p.name : '');
       img.loading = 'lazy';
       fetchImage(p.id).then(src => { img.src = src; }).catch(() => {});
+      img.title = 'Tap to view full size';
+      img.addEventListener('click', () => openLightbox(p.id));
       const meta = document.createElement('div');
       meta.className = 'meta';
       const who = document.createElement('div');
       who.className = 'who';
       who.textContent = p.name ? 'From ' + p.name : 'From a friend';
+      if (!seenIds.has(p.id)) { card.classList.add('new'); const b=document.createElement('span'); b.className='new-badge'; b.textContent='NEW'; who.appendChild(b); }
       meta.appendChild(who);
+      const when = document.createElement('div'); when.className='when'; when.textContent = timeAgo(p.created_at); meta.appendChild(when);
       if (p.caption) {
         const cap = document.createElement('div');
         cap.className = 'cap';
@@ -303,9 +386,8 @@ async function loadWall() {
       card.appendChild(meta);
       grid.appendChild(card);
     }
-  } catch {
-    countEl.textContent = 'Could not load the wall. Pull to refresh.';
-  }
+    wallItems.forEach(x=>seenIds.add(x.id));
+    localStorage.setItem('mw-seen', JSON.stringify([...seenIds].slice(-300)));
 }
 
 async function loadWishes() { return loadWall(); }
@@ -323,7 +405,7 @@ document.getElementById('wishBtn').addEventListener('click', async () => {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Could not send');
-    st.textContent = '🎉 Your message is up for Mitchelle!';
+    rememberName(document.getElementById('wishName').value.trim()); confetti(); toast('🎉 Your message is up for Mitchelle!'); st.textContent = '🎉 Your message is up for Mitchelle!'; document.getElementById('wall').scrollIntoView({behavior:'smooth'});
     document.getElementById('wishMessage').value = '';
     await loadWishes();
   } catch (e) { st.textContent = e.message || 'Something went wrong. Try again.'; }
@@ -334,6 +416,51 @@ function updateTop() {
   const total = Number(document.getElementById('statPhotos').textContent || 0) + Number(document.getElementById('statWishes').textContent || 0);
   document.getElementById('topCount').textContent = '🎓 ' + total + ' shared';
 }
+['dragenter','dragover'].forEach(ev=>fileInput.addEventListener(ev,e=>{e.preventDefault();fileInput.classList.add('dragover');}));
+['dragleave','drop'].forEach(ev=>fileInput.addEventListener(ev,e=>{e.preventDefault();fileInput.classList.remove('dragover');}));
+fileInput.addEventListener('drop',e=>{ if(e.dataTransfer.files.length){ fileInput.files=e.dataTransfer.files; fileInput.dispatchEvent(new Event('change')); }});
+document.getElementById('fab').addEventListener('click',()=>{ document.getElementById('share').scrollIntoView({behavior:'smooth'}); setTimeout(()=>fileInput.focus(),500); });
+document.getElementById('shareLinkBtn').addEventListener('click', async () => {
+  const url='https://mitchelle-graduation-wall.pages.dev/';
+  const text='🎓 Mitchelle just graduated! Share a photo or leave her a congratulation message on her celebration wall:';
+  if(navigator.share){ try{ await navigator.share({title:"Mitchelle's Graduation Wall",text,url}); }catch{} }
+  else { try{ await navigator.clipboard.writeText(text+' '+url); toast('🔗 Link copied, paste it anywhere to share'); }catch{ toast(url); } }
+});
+document.getElementById('downloadAllBtn').addEventListener('click', async (e) => {
+  const photos=wallItems.filter(x=>x.kind==='photo');
+  if(!photos.length){ toast('No photos on the wall yet'); return; }
+  const btn=e.currentTarget; btn.disabled=true;
+  let n=0;
+  for(const p of photos){ btn.textContent='Downloading '+(++n)+' of '+photos.length+'...';
+    try{ const src=await fetchImage(p.id); const a=document.createElement('a'); a.href=src; a.download='mitchelle-graduation-'+p.id.slice(0,8)+'.jpg'; document.body.appendChild(a); a.click(); a.remove(); await new Promise(r=>setTimeout(r,450)); }catch{}
+  }
+  btn.textContent='⬇ Download all photos'; btn.disabled=false; toast('⬇ '+photos.length+' photos sent to your downloads');
+});
+document.getElementById('filters').addEventListener('click', e => {
+  const b=e.target.closest('button[data-filter]'); if(!b) return;
+  activeFilter=b.dataset.filter;
+  document.querySelectorAll('#filters button[data-filter]').forEach(x=>x.classList.toggle('active',x===b));
+  renderWall();
+});
+// lightbox
+const lb=document.getElementById('lightbox');
+function photoItems(){ return wallItems.filter(x=>x.kind==='photo'); }
+async function openLightbox(id){ const photos=photoItems(); lbIndex=Math.max(0,photos.findIndex(x=>x.id===id)); await showLightbox(); lb.classList.add('open'); document.body.style.overflow='hidden'; }
+async function showLightbox(){ const photos=photoItems(); const p=photos[lbIndex]; if(!p) return;
+  document.getElementById('lbImg').src=await fetchImage(p.id);
+  document.getElementById('lbWho').textContent=(p.name?'From '+p.name:'From a friend')+'  ·  '+(lbIndex+1)+' of '+photos.length;
+  document.getElementById('lbWhen').textContent=timeAgo(p.created_at);
+  const dl=document.getElementById('lbDl'); dl.href=await fetchImage(p.id); dl.download='mitchelle-graduation-'+p.id.slice(0,8)+'.jpg';
+}
+function closeLightbox(){ lb.classList.remove('open'); document.body.style.overflow=''; }
+document.getElementById('lbClose').addEventListener('click',closeLightbox);
+lb.addEventListener('click',e=>{ if(e.target===lb) closeLightbox(); });
+document.getElementById('lbPrev').addEventListener('click',async()=>{ const n=photoItems().length; lbIndex=(lbIndex-1+n)%n; await showLightbox(); });
+document.getElementById('lbNext').addEventListener('click',async()=>{ const n=photoItems().length; lbIndex=(lbIndex+1)%n; await showLightbox(); });
+document.addEventListener('keydown',async e=>{ if(!lb.classList.contains('open')) return; if(e.key==='Escape') closeLightbox(); if(e.key==='ArrowLeft') document.getElementById('lbPrev').click(); if(e.key==='ArrowRight') document.getElementById('lbNext').click(); });
+let touchX=null;
+lb.addEventListener('touchstart',e=>{ touchX=e.touches[0].clientX; },{passive:true});
+lb.addEventListener('touchend',e=>{ if(touchX===null) return; const dx=e.changedTouches[0].clientX-touchX; if(Math.abs(dx)>50){ document.getElementById(dx<0?'lbNext':'lbPrev').click(); } touchX=null; },{passive:true});
 loadWall();
 setInterval(() => { if (!document.hidden) { function updateTop() {
   const total = Number(document.getElementById('statPhotos').textContent || 0) + Number(document.getElementById('statWishes').textContent || 0);
