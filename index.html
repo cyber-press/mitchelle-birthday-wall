@@ -331,6 +331,53 @@
   @keyframes pickerInC{ from{ opacity:0; transform:translateX(-50%) scale(.92) translateY(4px);} to{ opacity:1; transform:translateX(-50%);} }
   .react-picker button{ font-size:29px; min-width:47px; min-height:47px; }
   @media (max-width:480px){ .react-picker button{ font-size:25px; min-width:41px; min-height:41px; } }
+
+  /* Facebook comment sheet, exact layout */
+  .sheet{ background:#fff; border-radius:22px 22px 0 0; max-height:92dvh; }
+  .sheet-head{ border-bottom:0; padding:14px 20px 4px; gap:12px; }
+  .sheet-head .pill{ background:#e7f0fe; color:#0866ff; font-size:17px; padding:9px 18px; }
+  .sheet-reactions{ font-weight:800; font-size:19px; display:inline-flex; align-items:center; gap:6px; }
+  .sheet-reactions .ric{ width:26px; height:26px; border-radius:50%; display:inline-grid; place-items:center; font-size:14px; color:#fff; margin-left:-8px; border:2px solid #fff; }
+  .sheet-reactions .ric:first-child{ margin-left:4px; }
+  .sort-row{ padding:8px 20px 6px; }
+  .sort-row button{ background:none; border:0; font-size:21px; font-weight:800; cursor:pointer; font-family:inherit; padding:8px 0; min-height:46px; color:#111; }
+  .sheet-body{ padding:8px 20px 16px; }
+  .sheet-context{ display:none; }
+  .comment{ gap:12px; margin-bottom:20px; }
+  .comment .avatar{ width:46px; height:46px; font-size:18px; background:#243344; }
+  .comment .bubble{ background:none; border-radius:0; padding:2px 0 0; }
+  .comment .cname{ font-size:17px; display:inline; }
+  .comment .ctime{ color:#65676b; font-size:16px; font-weight:400; }
+  .comment .ctext{ font-size:17.5px; line-height:1.35; margin-top:2px; color:#111; }
+  .comment .cmeta{ margin-top:8px; align-items:center; gap:22px; }
+  .comment .cmeta button{ color:#65676b; font-size:16px; font-weight:700; padding:8px 4px; }
+  .comment .cmeta .spacer{ flex:1; }
+  .thumb-btn{ background:none; border:0; cursor:pointer; padding:10px; min-width:46px; min-height:46px; display:inline-grid; place-items:center; }
+  .thumb-btn svg{ width:25px; height:25px; stroke:#65676b; fill:none; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+  .thumb-btn.on svg{ stroke:#0866ff; fill:#0866ff; }
+  .thumb-btn.down.on svg{ stroke:#e41e3f; fill:#e41e3f; }
+  .like-count{ display:inline-flex; align-items:center; gap:6px; color:#111; font-weight:700; font-size:16px; }
+  .like-count .ric{ width:24px; height:24px; border-radius:50%; background:#0866ff; color:#fff; display:inline-grid; place-items:center; font-size:13px; }
+  .replies{ margin-left:58px; }
+  .sheet-foot{ border-top:1px solid #e4e6eb; padding:6px 16px calc(12px + env(safe-area-inset-bottom)); }
+  .quick-emojis{ justify-content:space-between; padding:4px 2px 8px; }
+  .quick-emojis button{ font-size:32px; }
+  .sheet-foot .comment-form{ background:#f0f2f5; border-radius:999px; padding:4px 6px 4px 18px; align-items:center; }
+  .sheet-foot .comment-form input{ border:0; background:transparent; padding:12px 4px; font-size:17px; }
+  .sheet-foot .comment-form button{ background:none; color:#0866ff; padding:10px 14px; min-height:46px; font-size:16px; }
+  .reply-form .comment-form{ background:#f0f2f5; border-radius:999px; padding:4px 6px 4px 16px; }
+  .reply-form .comment-form input{ border:0; background:transparent; }
+  .reply-form .comment-form button{ background:none; color:#0866ff; }
+  .sort-sheet{ position:fixed; left:0; right:0; bottom:0; z-index:85; background:#fff; border-radius:22px 22px 0 0; padding:8px 22px calc(22px + env(safe-area-inset-bottom)); display:none; box-shadow:0 -12px 40px rgba(0,0,0,.3); animation:sheetUp .28s var(--ease-out) both; }
+  .sort-sheet.open{ display:block; }
+  @media (min-width:760px){ .sort-sheet{ left:50%; right:auto; transform:translateX(-50%); width:min(640px,94vw); border-radius:22px; bottom:24px; } }
+  .sort-sheet h3{ font-size:26px; margin:12px 0 18px; }
+  .sort-opt{ display:flex; gap:14px; align-items:flex-start; width:100%; text-align:left; background:none; border:0; cursor:pointer; font-family:inherit; padding:14px 0; min-height:56px; }
+  .sort-opt b{ font-size:20px; display:block; color:#111; }
+  .sort-opt span{ color:#65676b; font-size:16.5px; line-height:1.4; display:block; margin-top:3px; }
+  .sort-opt .radio{ margin-left:auto; width:30px; height:30px; border-radius:50%; border:2.5px solid #bcc0c4; flex:none; display:grid; place-items:center; margin-top:4px; }
+  .sort-opt.sel .radio{ border-color:#0866ff; }
+  .sort-opt.sel .radio::after{ content:''; width:16px; height:16px; border-radius:50%; background:#0866ff; }
 </style>
 </head>
 <body>
@@ -408,12 +455,20 @@
 <div class="sheet-backdrop" id="sheetBackdrop"></div>
 <div class="sheet" id="commentSheet" role="dialog" aria-label="Comments">
   <div class="sheet-grab"></div>
-  <div class="sheet-head"><span class="pill" id="sheetCount">0 comments</span><b id="sheetTitle"></b><button id="sheetClose" aria-label="Close comments">✕</button></div>
+  <div class="sheet-head"><span class="sheet-reactions" id="sheetReactions"></span><span class="pill" id="sheetCount">0 comments</span><button id="sheetClose" aria-label="Close comments">✕</button></div>
+  <div class="sort-row"><button id="sortBtn" aria-haspopup="dialog">Most relevant ⌄</button></div>
   <div class="sheet-body" id="sheetBody"></div>
   <div class="sheet-foot">
     <div class="quick-emojis" id="quickEmojis"></div>
     <div id="sheetForm"></div>
   </div>
+</div>
+<div class="sort-sheet" id="sortSheet" role="dialog" aria-label="Sort comments">
+  <div class="sheet-grab"></div>
+  <h3>Sort by</h3>
+  <button class="sort-opt sel" data-sort="relevant"><span style="flex:1"><b>Most relevant</b><span>Show the most engaging comments first. Some comments may be filtered out.</span></span><span class="radio"></span></button>
+  <button class="sort-opt" data-sort="newest"><span style="flex:1"><b>Newest</b><span>Show all comments with the newest comments first.</span></span><span class="radio"></span></button>
+  <button class="sort-opt" data-sort="all"><span style="flex:1"><b>All comments</b><span>Show all comments, including potential spam.</span></span><span class="radio"></span></button>
 </div>
 <div class="lightbox" id="lightbox" role="dialog" aria-label="Photo viewer">
   <button class="lb-close" id="lbClose" aria-label="Close">✕</button>
@@ -507,16 +562,10 @@ function commentNode(postId, c, isReply){
   const av=document.createElement('div'); av.className='avatar'; av.textContent=(c.name || 'F').trim().charAt(0).toUpperCase();
   const bubble=document.createElement('div'); bubble.className='bubble';
   const nm=document.createElement('div'); nm.className='cname'; nm.textContent=c.name || 'A friend';
+  const ct=document.createElement('span'); ct.className='ctime'; ct.textContent=' · ' + shortTime(c.created_at);
+  nm.appendChild(ct);
   const tx=document.createElement('div'); tx.className='ctext'; tx.textContent=c.message;
   const meta=document.createElement('div'); meta.className='cmeta';
-  const when=document.createElement('span'); when.textContent=timeAgo(c.created_at);
-  meta.appendChild(when);
-  const likeCount=(reactionCounts[c.id] && reactionCounts[c.id]['👍🏾']) || 0;
-  const likeBtn=document.createElement('button'); likeBtn.type='button'; likeBtn.className='like-btn' + (myReactions[c.id]==='👍🏾' ? ' liked' : '');
-  likeBtn.textContent='👍🏾' + (likeCount ? ' ' + likeCount : ' Like');
-  likeBtn.setAttribute('aria-label','Like this comment');
-  likeBtn.addEventListener('click', ()=>react(c.id,'👍🏾'));
-  meta.appendChild(likeBtn);
   if(!isReply){
     const rb=document.createElement('button'); rb.type='button'; rb.textContent='Reply';
     rb.addEventListener('click', ()=>{
@@ -528,6 +577,21 @@ function commentNode(postId, c, isReply){
     });
     meta.appendChild(rb);
   }
+  const likeCount=(reactionCounts[c.id] && reactionCounts[c.id]['👍🏾']) || 0;
+  if(likeCount){
+    const lc=document.createElement('span'); lc.className='like-count';
+    lc.innerHTML='<span class="ric">👍</span>' + likeCount;
+    meta.appendChild(lc);
+  }
+  const spacer=document.createElement('span'); spacer.className='spacer'; meta.appendChild(spacer);
+  const THUMB='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 22V11M3 13.5V20a1.5 1.5 0 0 0 1.5 1.5H7V11H4.5A1.5 1.5 0 0 0 3 12.5zM7 11l4.2-7.2c1.6 0 2.8 1.3 2.6 2.9L13.2 11h6.1a2 2 0 0 1 2 2.4l-1.1 6A2 2 0 0 1 18.2 21H7"/></svg>';
+  const up=document.createElement('button'); up.type='button'; up.className='thumb-btn' + (myReactions[c.id]==='👍🏾' ? ' on' : '');
+  up.innerHTML=THUMB; up.setAttribute('aria-label','Like this comment');
+  up.addEventListener('click', ()=>react(c.id,'👍🏾'));
+  const down=document.createElement('button'); down.type='button'; down.className='thumb-btn down' + (myReactions[c.id]==='👎🏾' ? ' on' : '');
+  down.innerHTML=THUMB; down.style.transform='rotate(180deg)'; down.setAttribute('aria-label','Dislike this comment');
+  down.addEventListener('click', ()=>react(c.id,'👎🏾'));
+  meta.appendChild(up); meta.appendChild(down);
   bubble.appendChild(nm); bubble.appendChild(tx); bubble.appendChild(meta);
   row.appendChild(av); row.appendChild(bubble); wrap.appendChild(row);
   if(!isReply){
@@ -543,7 +607,13 @@ function commentNode(postId, c, isReply){
 function commentsSection(postId){
   const sec=document.createElement('div'); sec.className='comments' + (openThreads.has(postId) ? ' open' : ''); sec.id='comments-'+postId;
   const all=commentData[postId] || [];
-  const tops=all.filter(c=>!c.parent_id);
+  let tops=all.filter(c=>!c.parent_id);
+  if(commentSort==='newest') tops=[...tops].sort((a,b)=>b.created_at-a.created_at);
+  else if(commentSort==='relevant') tops=[...tops].sort((a,b)=>(((reactionCounts[b.id]||{})['👍🏾']||0)+all.filter(x=>x.parent_id===b.id).length)-(((reactionCounts[a.id]||{})['👍🏾']||0)+all.filter(x=>x.parent_id===a.id).length));
+  const rc=reactionCounts[sheetPostId]||{};
+  const rTotal=Object.values(rc).reduce((a,b)=>a+b,0);
+  const rEl=document.getElementById('sheetReactions');
+  rEl.innerHTML = rTotal ? rTotal + '<span class="ric" style="background:#0866ff">👍</span><span class="ric" style="background:#e41e3f">❤️</span>' : '';
   if(!tops.length){
     const none=document.createElement('div'); none.className='no-comments';
     none.textContent='No comments yet. Be the first to congratulate Mitchelle.';
@@ -555,6 +625,14 @@ function commentsSection(postId){
 }
 
 let sheetPostId=null;
+let commentSort='relevant';
+function shortTime(ts){
+  const m=Math.floor((Date.now()-ts)/60000);
+  if(m<1) return 'just now';
+  if(m<60) return m+'m';
+  const h=Math.floor(m/60); if(h<24) return h+'h';
+  return Math.floor(h/24)+'d';
+}
 function renderSheet(){
   const body=document.getElementById('sheetBody'); body.textContent='';
   const ctxItem=wallItems.find(x=>x.id===sheetPostId);
@@ -580,7 +658,6 @@ function renderSheet(){
 }
 function openSheet(postId, title){
   sheetPostId=postId;
-  document.getElementById('sheetTitle').textContent=title || '';
   renderSheet();
   document.getElementById('commentSheet').classList.add('open');
   document.getElementById('sheetBackdrop').classList.add('open');
@@ -1027,6 +1104,20 @@ loadWall(); } });
     tabShare.classList.toggle('active', !inWall);
   }
   addEventListener('scroll', spy, {passive:true}); spy();
+})();
+
+(function(){
+  const sortSheet=document.getElementById('sortSheet');
+  const labels={relevant:'Most relevant ⌄',newest:'Newest ⌄',all:'All comments ⌄'};
+  document.getElementById('sortBtn').addEventListener('click',()=>sortSheet.classList.add('open'));
+  sortSheet.querySelectorAll('.sort-opt').forEach(opt=>opt.addEventListener('click',()=>{
+    commentSort=opt.dataset.sort;
+    sortSheet.querySelectorAll('.sort-opt').forEach(o=>o.classList.toggle('sel',o===opt));
+    document.getElementById('sortBtn').textContent=labels[commentSort];
+    sortSheet.classList.remove('open');
+    if(sheetPostId) renderSheet();
+  }));
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape') sortSheet.classList.remove('open'); });
 })();
 </script>
 </body>
