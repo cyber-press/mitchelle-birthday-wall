@@ -467,6 +467,27 @@
   .rec-send{ background:#0866ff; color:#fff; }
   .rec-cancel{ background:#3a3b3c; color:#fff; }
   .rec-wrap audio{ width:100%; margin-top:10px; }
+
+  /* Polish: voice player, GIF cats, skeletons */
+  .voice-player{ display:flex; align-items:center; gap:10px; background:#0866ff; border-radius:999px; padding:7px 14px 7px 7px; width:fit-content; max-width:100%; }
+  .voice-play{ width:38px; height:38px; border-radius:50%; border:0; background:#fff; cursor:pointer; display:grid; place-items:center; flex:none; padding:0; }
+  .voice-play svg{ width:20px; height:20px; fill:#0866ff; }
+  .voice-bars{ display:flex; align-items:center; gap:2.5px; height:26px; }
+  .voice-bars span{ width:3px; border-radius:2px; background:rgba(255,255,255,.45); }
+  .voice-bars span.played{ background:#fff; }
+  .voice-time{ color:#fff; font-size:13px; font-weight:700; font-variant-numeric:tabular-nums; }
+  .gif-cats{ display:flex; gap:8px; overflow-x:auto; padding:2px 2px 12px; scrollbar-width:none; }
+  .gif-cats::-webkit-scrollbar{ display:none; }
+  .gif-cats button{ flex:none; border:0; background:#3a3b3c; color:#e4e6eb; border-radius:999px; padding:10px 16px; font-weight:700; font-size:14.5px; cursor:pointer; font-family:inherit; min-height:44px; white-space:nowrap; }
+  .gif-cats button.active{ background:#0866ff; color:#fff; }
+  .gif-skel{ border-radius:8px; margin:0 0 6px; background:linear-gradient(100deg,#3a3b3c 40%,#4e4f50 50%,#3a3b3c 60%); background-size:200% 100%; animation:skel 1.2s infinite; break-inside:avoid; }
+  @keyframes skel{ to{ background-position:-200% 0; } }
+  .gif-grid button{ transition:transform .15s var(--ease-out); }
+  .gif-grid button:active{ transform:scale(.96); }
+  .rec-bars{ display:flex; align-items:center; justify-content:center; gap:3px; height:36px; margin-top:8px; }
+  .rec-bars span{ width:4px; border-radius:2px; background:#2d88ff; height:8px; transition:height .08s linear; }
+  .composer-icon:active{ transform:scale(.9); }
+  @media (prefers-reduced-motion: reduce){ .gif-skel{ animation:none; } }
 </style>
 </head>
 <body>
@@ -648,6 +669,30 @@ function commentForm(postId, parentId, placeholder){
   if(parentId) wrap.className='reply-form reply-wrap';
   return wrap;
 }
+function voicePlayer(src){
+  const wrap=document.createElement('div'); wrap.className='voice-player';
+  const btn=document.createElement('button'); btn.type='button'; btn.className='voice-play'; btn.setAttribute('aria-label','Play voice note');
+  btn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+  const bars=document.createElement('div'); bars.className='voice-bars';
+  for(let i=0;i<22;i++){ const bar=document.createElement('span'); bar.style.height=(6+((i*13)%18))+'px'; bars.appendChild(bar); }
+  const time=document.createElement('span'); time.className='voice-time'; time.textContent='0:00';
+  const au=document.createElement('audio'); au.preload='metadata'; au.src=src;
+  const fmt=sec=>isFinite(sec)?Math.floor(sec/60)+':'+String(Math.floor(sec%60)).padStart(2,'0'):'0:00';
+  au.addEventListener('loadedmetadata',()=>{ time.textContent=fmt(au.duration); });
+  au.addEventListener('timeupdate',()=>{
+    time.textContent=fmt(au.currentTime);
+    const ratio=au.duration?au.currentTime/au.duration:0;
+    [...bars.children].forEach((bar,i)=>bar.classList.toggle('played', i/22<=ratio));
+  });
+  au.addEventListener('ended',()=>{ btn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>'; });
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.voice-player audio').forEach(a=>{ if(a!==au) a.pause(); });
+    if(au.paused){ au.play(); btn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>'; }
+    else { au.pause(); btn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>'; }
+  });
+  wrap.appendChild(btn); wrap.appendChild(bars); wrap.appendChild(time); wrap.appendChild(au);
+  return wrap;
+}
 function commentNode(postId, c, isReply){
   const wrap=document.createElement('div');
   const row=document.createElement('div'); row.className='comment';
@@ -659,8 +704,7 @@ function commentNode(postId, c, isReply){
   const tx=document.createElement('div'); tx.className='ctext'; tx.textContent=c.message;
   if(c.kind==='audio' && c.media){
     tx.textContent='';
-    const au=document.createElement('audio'); au.controls=true; au.preload='metadata'; au.src=c.media; au.className='voice-note';
-    tx.appendChild(au);
+    tx.appendChild(voicePlayer(c.media));
   } else if(c.kind==='gif' && c.media){
     tx.textContent='';
     const im=document.createElement('img'); im.src=c.media; im.alt='GIF'; im.loading='lazy'; im.className='comment-gif';
@@ -1225,13 +1269,21 @@ loadWall(); } });
     <label class="gif-search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#b0b3b8" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="gifSearch" type="search" placeholder="Search GIFs" aria-label="Search GIFs"></label>
     <button class="gif-done" id="gifDone">Done</button>
   </div>
+  <div class="gif-cats" id="gifCats">
+    <button data-q="congratulations graduation" class="active">🎓 Congrats</button>
+    <button data-q="happy dance celebration">💃 Dance</button>
+    <button data-q="applause clapping">👏🏾 Applause</button>
+    <button data-q="love hearts">❤️ Love</button>
+    <button data-q="funny celebration">😂 Funny</button>
+    <button data-q="proud of you">🥹 Proud</button>
+  </div>
   <div class="gif-grid" id="gifGrid"></div>
   <div class="gif-note" id="gifNote"></div>
 </div>
 <div class="media-sheet" id="recSheet" role="dialog" aria-label="Record a voice note">
   <div class="sheet-grab"></div>
   <div class="rec-wrap">
-    <div class="rec-time" id="recTime">0:00</div>
+    <div class="rec-time" id="recTime">0:00</div><div class="rec-bars" id="recBars"></div>
     <button class="rec-btn" id="recBtn">Record</button>
     <div id="recPreview"></div>
     <div class="rec-actions">
@@ -1248,12 +1300,14 @@ async function loadGifs(q){
   const grid=document.getElementById('gifGrid'), note=document.getElementById('gifNote');
   grid.textContent='';
   if(!GIPHY_KEY){ note.textContent='GIF search is almost ready. The free GIPHY key still needs to be connected.'; return; }
-  note.textContent='Loading GIFs...';
+  note.textContent='';
+  for(let i=0;i<9;i++){ const sk=document.createElement('div'); sk.className='gif-skel'; sk.style.height=(90+((i*37)%110))+'px'; grid.appendChild(sk); }
   try{
     const url = q
       ? 'https://api.giphy.com/v1/gifs/search?api_key='+GIPHY_KEY+'&q='+encodeURIComponent(q)+'&limit=30&rating=pg-13'
       : 'https://api.giphy.com/v1/gifs/trending?api_key='+GIPHY_KEY+'&limit=30&rating=pg-13';
     const r=await fetch(url); const d=await r.json();
+    grid.textContent='';
     note.textContent = (d.data && d.data.length) ? 'Powered by GIPHY' : 'No GIFs found. Try another word.';
     for(const g of (d.data||[])){
       const b=document.createElement('button'); b.type='button';
@@ -1275,6 +1329,12 @@ function openGifPicker(postId, parentId){
   document.getElementById('gifSheet').classList.add('open');
   loadGifs(document.getElementById('gifSearch').value.trim() || 'congratulations graduation');
 }
+document.getElementById('gifCats').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-q]'); if(!b) return;
+  document.querySelectorAll('#gifCats button').forEach(x=>x.classList.toggle('active',x===b));
+  document.getElementById('gifSearch').value='';
+  loadGifs(b.dataset.q);
+});
 document.getElementById('gifDone').addEventListener('click',()=>document.getElementById('gifSheet').classList.remove('open'));
 document.getElementById('gifSearch').addEventListener('input',e=>{
   clearTimeout(gifTimer);
@@ -1324,6 +1384,21 @@ document.getElementById('recBtn').addEventListener('click', async ()=>{
     };
     reader.readAsDataURL(blob);
   });
+  const barsEl=document.getElementById('recBars'); barsEl.textContent='';
+  for(let i=0;i<24;i++) barsEl.appendChild(document.createElement('span'));
+  try{
+    const ctx=new (window.AudioContext||window.webkitAudioContext)();
+    const srcNode=ctx.createMediaStreamSource(recStream);
+    const analyser=ctx.createAnalyser(); analyser.fftSize=64; srcNode.connect(analyser);
+    const data=new Uint8Array(analyser.frequencyBinCount);
+    const draw=()=>{
+      if(!recorder || recorder.state!=='recording'){ ctx.close(); return; }
+      analyser.getByteFrequencyData(data);
+      [...barsEl.children].forEach((bar,i)=>{ bar.style.height=(6+Math.min(30,(data[i+2]||0)/7))+'px'; });
+      requestAnimationFrame(draw);
+    };
+    draw();
+  }catch(e){}
   recorder.start();
   recStarted=Date.now();
   btn.textContent='Stop'; btn.classList.add('stop');
