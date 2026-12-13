@@ -553,7 +553,6 @@
     <button data-filter="wish">Messages <b class="fcount" id="fcWish"></b></button>
     <span class="spacer"></span>
     <button id="shareLinkBtn" class="tool-btn" aria-label="Copy wall link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 10a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span>Copy link</span></button>
-    <button id="downloadAllBtn" class="gold tool-btn" aria-label="Download all photos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M6.5 10.5 12 16l5.5-5.5"/><path d="M4 19h16"/></svg><span>Download all</span></button>
   </div>
   <div class="grid" id="grid"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
   <div class="empty" id="empty" style="display:none">Nothing on the wall yet. Be the first to share a photo or leave Mitchelle a congratulation message! 🎉</div>
@@ -1069,8 +1068,7 @@ function renderWall() {
     document.getElementById('fcAll').textContent = wallItems.length;
     document.getElementById('fcPhoto').textContent = wallItems.filter(x=>x.kind==='photo').length;
     document.getElementById('fcWish').textContent = wallItems.filter(x=>x.kind==='wish').length;
-    document.getElementById('downloadAllBtn').style.display = activeFilter==='wish' ? 'none' : '';
-    empty.style.display = items.length ? 'none' : 'block';
+      empty.style.display = items.length ? 'none' : 'block';
     empty.textContent = wallItems.length ? 'Nothing here yet in this view.' : 'Nothing on the wall yet. Be the first to share a photo or leave Mitchelle a congratulation message! 🎉';
     grid.textContent = '';
     for (const item of items) {
