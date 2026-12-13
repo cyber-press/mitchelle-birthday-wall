@@ -651,6 +651,8 @@
 <div class="toast" id="toast" role="status"></div>
 <button class="fab" id="fab">Add photo</button>
 <script>
+function buzz(ms){ try{ if(navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
+document.addEventListener('pointerdown',e=>{ if(e.target.closest('button,a,.fb-act,.filters button,.tabs a')) buzz(8); },{passive:true});
 const grid = document.getElementById('grid');
 const empty = document.getElementById('empty');
 const countEl = document.getElementById('count');
