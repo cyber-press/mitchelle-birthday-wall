@@ -179,7 +179,7 @@
   <div class="grid" id="grid"></div>
   <div class="empty" id="empty">Nothing on the wall yet. Be the first to share a photo or leave Mitchelle a congratulation message! 🎉</div>
 </main>
-<footer>Made with love for Mitchelle's graduation 🎓</footer>
+<footer>Made with love for Mitchelle's graduation 🎓<div style="margin-top:14px"><button id="adminIcon" aria-label="Admin login" title="Admin" style="background:none;border:0;cursor:pointer;font-size:22px;opacity:.55;padding:10px;min-width:46px;min-height:46px">🔐</button></div></footer>
 
 <div class="lightbox" id="lightbox" role="dialog" aria-label="Photo viewer">
   <button class="lb-close" id="lbClose" aria-label="Close">✕</button>
@@ -509,6 +509,11 @@ document.addEventListener('keydown',async e=>{ if(!lb.classList.contains('open')
 let touchX=null;
 lb.addEventListener('touchstart',e=>{ touchX=e.touches[0].clientX; },{passive:true});
 lb.addEventListener('touchend',e=>{ if(touchX===null) return; const dx=e.changedTouches[0].clientX-touchX; if(Math.abs(dx)>50){ document.getElementById(dx<0?'lbNext':'lbPrev').click(); } touchX=null; },{passive:true});
+document.getElementById('adminIcon').addEventListener('click', async () => {
+  if(adminKey){ document.getElementById('adminBar').scrollIntoView({behavior:'smooth',block:'center'}); return; }
+  const k = prompt('Enter admin password');
+  if(k) await enterAdmin(k.trim());
+});
 document.getElementById('adminPw').addEventListener('click', async () => {
   const pw = prompt('Set your own admin password (at least 6 characters). The long code will stop working.');
   if(pw === null) return;
