@@ -229,6 +229,13 @@
   .like-btn{ display:inline-flex; align-items:center; gap:5px; }
   .like-btn.liked{ color:var(--accent) !important; }
   @media (prefers-reduced-motion: reduce){ .sheet{ animation:none; } }
+
+  /* Facebook long-press reaction bar */
+  .reactions{ position:relative; }
+  .react-picker{ position:absolute; left:0; bottom:56px; z-index:40; padding:8px 10px; border-radius:999px; box-shadow:0 14px 36px rgba(18,26,36,.28); }
+  .react-picker button{ font-size:34px; min-width:54px; min-height:54px; padding:6px; }
+  .react-picker button:hover, .react-picker button:active{ transform:scale(1.3) translateY(-6px); }
+  .icon-btn{ -webkit-touch-callout:none; user-select:none; touch-action:manipulation; }
 </style>
 </head>
 <body>
@@ -342,7 +349,7 @@ let lbIndex = 0;
 const seenIds = new Set(JSON.parse(localStorage.getItem('mw-seen') || '[]'));
 let firstLoad = true;
 let adminKey = sessionStorage.getItem('mw-admin') || '';
-const EMOJIS = ['❤️','🎉','👏','🔥','😍'];
+const EMOJIS = ['👍🏾','❤️','🥰','😂','😮','🥲','🎉'];
 let reactionCounts = {};
 let commentData = {};
 const openThreads = new Set();
@@ -534,10 +541,15 @@ function reactionRow(postId){
     b.addEventListener('click', ev => { ev.stopPropagation(); react(postId, e); });
     picker.appendChild(b);
   }
+  let pressTimer=null, longPressed=false;
+  const openPicker=()=>{ document.querySelectorAll('.react-picker.open').forEach(x=>{ if(x!==picker) x.classList.remove('open'); }); picker.classList.add('open'); };
+  btn.addEventListener('pointerdown', ()=>{ longPressed=false; pressTimer=setTimeout(()=>{ longPressed=true; openPicker(); if(navigator.vibrate) navigator.vibrate(15); }, 350); });
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>btn.addEventListener(ev, ()=>clearTimeout(pressTimer)));
+  btn.addEventListener('contextmenu', ev=>ev.preventDefault());
   btn.addEventListener('click', ev => {
     ev.stopPropagation();
-    document.querySelectorAll('.react-picker.open').forEach(x=>{ if(x!==picker) x.classList.remove('open'); });
-    picker.classList.toggle('open');
+    if(longPressed){ longPressed=false; return; }
+    if(picker.classList.contains('open')) picker.classList.remove('open'); else openPicker();
   });
   const chatBtn=document.createElement('button'); chatBtn.type='button'; chatBtn.className='icon-btn';
   chatBtn.innerHTML = CHAT; chatBtn.title='Comment';
