@@ -508,7 +508,7 @@ function commentForm(postId, parentId, placeholder){
   input.addEventListener('keydown', e=>{ if(e.key==='Enter') send(); });
   form.appendChild(input); form.appendChild(btn);
   wrap.appendChild(form);
-  if(parentId) wrap.className='reply-form';
+  if(parentId) wrap.className='reply-form reply-wrap';
   return wrap;
 }
 function commentNode(postId, c, isReply){
@@ -530,10 +530,11 @@ function commentNode(postId, c, isReply){
   if(!isReply){
     const rb=document.createElement('button'); rb.type='button'; rb.textContent='Reply';
     rb.addEventListener('click', ()=>{
-      const existing=wrap.querySelector(':scope > .comment-form');
-      if(existing){ existing.remove(); return; }
+      const existing=wrap.querySelector(':scope > .reply-wrap');
+      document.querySelectorAll('.reply-wrap').forEach(x=>x.remove());
+      if(existing) return;
       const f=commentForm(postId, c.id, 'Reply to ' + (c.name || 'friend') + '...');
-      wrap.appendChild(f); f.querySelector('input').focus();
+      wrap.appendChild(f); const inp=f.querySelector('.comment-form input'); if(inp) inp.focus();
     });
     meta.appendChild(rb);
   }
