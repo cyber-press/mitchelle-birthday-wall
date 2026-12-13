@@ -291,6 +291,15 @@
   .comment .bubble{ background:#f4efe5; border-radius:18px; }
   .fab{ box-shadow:0 16px 36px rgba(36,51,68,.3); }
   @media (prefers-reduced-motion: reduce){ .card{ transition:none; } }
+
+  /* Reaction bar must never clip */
+  .card{ overflow:visible; }
+  .card img.photo{ border-radius:24px 24px 0 0; }
+  .react-picker{ max-width:min(92vw, 430px); }
+  @media (max-width:480px){
+    .react-picker{ padding:6px 8px; }
+    .react-picker button{ font-size:27px; min-width:44px; min-height:44px; }
+  }
 </style>
 </head>
 <body>
