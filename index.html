@@ -419,7 +419,7 @@
   .stat{ padding:16px 20px; }
 
   /* Wall head enhance */
-  .wall-head{ margin:14px 0 12px; align-items:center; }
+  .wall-head{ margin:14px 0 12px; align-items:center; scroll-margin-top:190px; }
   .wall-head h2{ letter-spacing:-.02em; }
   .filters{ position:sticky; top:118px; z-index:30; background:rgba(245,242,237,.92); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); padding:10px 0; margin:0 0 14px; align-items:center; }
   .filters button{ display:inline-flex; align-items:center; gap:7px; box-shadow:0 4px 14px rgba(36,51,68,.07); }
@@ -427,9 +427,9 @@
   .filters button.active .fcount{ background:rgba(255,255,255,.22); color:#fff; }
   .tool-btn svg{ width:19px; height:19px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
   @media (max-width:640px){
-    .filters{ top:112px; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; padding-left:2px; padding-right:2px; }
-    .filters::-webkit-scrollbar{ display:none; }
-    .filters button{ flex:none; padding:11px 15px; }
+    .filters{ top:112px; flex-wrap:nowrap; overflow:visible; gap:6px; }
+    .filters button{ flex:none; padding:10px 11px; font-size:14px; gap:5px; }
+    .fcount{ padding:1px 6px; font-size:12px; }
     .filters .spacer{ display:none; }
     .tool-btn span{ display:none; }
     .tool-btn{ padding:11px 14px !important; }
