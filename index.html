@@ -101,7 +101,7 @@
   @keyframes fall { to { transform:translateY(105vh) rotate(720deg); opacity:.9; } }
   @media (prefers-reduced-motion: reduce){ .confetti{ display:none; } }
 
-  .admin-bar { display:none; background:#243344; color:#fff; border-radius:16px; padding:16px 18px; margin:0 0 18px; align-items:center; gap:12px; flex-wrap:wrap; }
+  .admin-bar { display:none; position:sticky; top:118px; z-index:9; box-shadow:0 10px 26px rgba(36,51,68,.35); background:#243344; color:#fff; border-radius:16px; padding:16px 18px; margin:0 0 18px; align-items:center; gap:12px; flex-wrap:wrap; }
   .admin-bar.on { display:flex; }
   .admin-bar b { font-size:16px; }
   .admin-bar span { color:#c9d2dd; font-size:14px; }
@@ -217,7 +217,7 @@ async function adminCall(method, body){
 }
 async function enterAdmin(key){
   adminKey = key;
-  try{ await adminCall('GET'); sessionStorage.setItem('mw-admin', key); document.getElementById('adminBar').classList.add('on'); renderWall(); toast('🔐 Admin mode on'); return true; }
+  try{ await adminCall('GET'); sessionStorage.setItem('mw-admin', key); document.getElementById('adminBar').classList.add('on'); renderWall(); toast('🔐 Admin mode on'); setTimeout(()=>document.getElementById('adminBar').scrollIntoView({behavior:'smooth',block:'center'}),350); return true; }
   catch(e){ adminKey=''; sessionStorage.removeItem('mw-admin'); toast('Wrong admin key'); return false; }
 }
 function adminButtons(item){
