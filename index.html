@@ -436,6 +436,37 @@
     .tool-btn span{ display:none; }
     .tool-btn{ padding:11px 11px !important; }
   }
+
+  /* Voice + GIF */
+  .composer-icon{ background:none !important; border:0; cursor:pointer; padding:8px 6px !important; min-height:44px; min-width:40px; display:inline-grid; place-items:center; color:#0866ff !important; }
+  .composer-icon svg{ width:24px; height:24px; stroke:#0866ff; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .gif-icon{ font-weight:900; font-size:13px; border:2px solid #0866ff !important; border-radius:7px; padding:3px 5px !important; min-height:26px; margin:0 2px; }
+  .voice-note{ width:min(260px,62vw); height:40px; }
+  .comment-gif{ max-width:min(280px,68vw); border-radius:14px; display:block; }
+  .media-sheet{ position:fixed; left:0; right:0; bottom:0; z-index:90; background:#1c1e21; color:#fff; border-radius:22px 22px 0 0; padding:10px 18px calc(20px + env(safe-area-inset-bottom)); display:none; max-height:88dvh; overflow:auto; animation:sheetUp .28s var(--ease-out) both; }
+  .media-sheet.open{ display:block; }
+  @media (min-width:760px){ .media-sheet{ left:50%; right:auto; transform:translateX(-50%); width:min(640px,94vw); border-radius:22px; bottom:24px; } }
+  .media-sheet .sheet-grab{ background:#4e4f50; }
+  .gif-search-row{ display:flex; gap:12px; align-items:center; margin:8px 0 14px; }
+  .gif-search{ flex:1; display:flex; align-items:center; gap:8px; background:#3a3b3c; border-radius:10px; padding:0 12px; }
+  .gif-search input{ flex:1; background:transparent; border:0; color:#fff; font-size:17px; padding:13px 0; outline:none; font-family:inherit; }
+  .gif-search input::placeholder{ color:#b0b3b8; }
+  .gif-done{ background:none; border:0; color:#2d88ff; font-weight:700; font-size:17px; cursor:pointer; font-family:inherit; padding:12px 4px; min-height:48px; }
+  .gif-grid{ columns:3; column-gap:6px; }
+  .gif-grid button{ display:block; width:100%; margin:0 0 6px; padding:0; border:0; background:#3a3b3c; border-radius:8px; overflow:hidden; cursor:pointer; break-inside:avoid; }
+  .gif-grid img{ width:100%; display:block; }
+  .gif-note{ color:#b0b3b8; text-align:center; padding:26px 10px; font-size:15px; line-height:1.5; }
+  .rec-wrap{ text-align:center; padding:14px 0 6px; }
+  .rec-time{ font-size:34px; font-weight:800; font-variant-numeric:tabular-nums; }
+  .rec-dot{ width:14px; height:14px; border-radius:50%; background:#e41e3f; display:inline-block; margin-right:8px; animation:recPulse 1s infinite; vertical-align:2px; }
+  @keyframes recPulse{ 50%{ opacity:.25; } }
+  .rec-btn{ width:76px; height:76px; border-radius:50%; border:0; background:#e41e3f; color:#fff; font-size:15px; font-weight:800; cursor:pointer; font-family:inherit; margin:16px auto; display:block; }
+  .rec-btn.stop{ background:#fff; color:#111; }
+  .rec-actions{ display:flex; gap:12px; justify-content:center; margin-top:12px; }
+  .rec-actions button{ border:0; border-radius:999px; padding:14px 24px; font-weight:800; font-size:16px; cursor:pointer; font-family:inherit; min-height:52px; white-space:nowrap; }
+  .rec-send{ background:#0866ff; color:#fff; }
+  .rec-cancel{ background:#3a3b3c; color:#fff; }
+  .rec-wrap audio{ width:100%; margin-top:10px; }
 </style>
 </head>
 <body>
@@ -582,9 +613,9 @@ function commentCount(postId){ return (commentData[postId] || []).length; }
 async function loadComments(){
   try{ const r = await fetch('/api/comments', {cache:'no-store'}); if(r.ok) commentData = (await r.json()).comments || {}; }catch{}
 }
-async function postComment(postId, message, parentId){
+async function postComment(postId, message, parentId, kind, media){
   const name = localStorage.getItem('mw-name') || '';
-  const res = await fetch('/api/comments', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({post_id:postId, name, message, parent_id:parentId || ''}) });
+  const res = await fetch('/api/comments', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({post_id:postId, name, message, parent_id:parentId || '', kind:kind||'text', media:media||''}) });
   const data = await res.json();
   if(!res.ok) throw new Error(data.error || 'Comment failed');
   if(!commentData[postId]) commentData[postId] = [];
@@ -607,7 +638,12 @@ function commentForm(postId, parentId, placeholder){
   };
   btn.addEventListener('click', send);
   input.addEventListener('keydown', e=>{ if(e.key==='Enter') send(); });
-  form.appendChild(input); form.appendChild(btn);
+  const micBtn=document.createElement('button'); micBtn.type='button'; micBtn.className='composer-icon'; micBtn.setAttribute('aria-label','Record a voice note');
+  micBtn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+  micBtn.addEventListener('click', ()=>openRecorder(postId, parentId));
+  const gifBtn=document.createElement('button'); gifBtn.type='button'; gifBtn.className='composer-icon gif-icon'; gifBtn.setAttribute('aria-label','Add a GIF'); gifBtn.textContent='GIF';
+  gifBtn.addEventListener('click', ()=>openGifPicker(postId, parentId));
+  form.appendChild(input); form.appendChild(micBtn); form.appendChild(gifBtn); form.appendChild(btn);
   wrap.appendChild(form);
   if(parentId) wrap.className='reply-form reply-wrap';
   return wrap;
@@ -621,6 +657,15 @@ function commentNode(postId, c, isReply){
   const ct=document.createElement('span'); ct.className='ctime'; ct.textContent=' · ' + shortTime(c.created_at);
   nm.appendChild(ct);
   const tx=document.createElement('div'); tx.className='ctext'; tx.textContent=c.message;
+  if(c.kind==='audio' && c.media){
+    tx.textContent='';
+    const au=document.createElement('audio'); au.controls=true; au.preload='metadata'; au.src=c.media; au.className='voice-note';
+    tx.appendChild(au);
+  } else if(c.kind==='gif' && c.media){
+    tx.textContent='';
+    const im=document.createElement('img'); im.src=c.media; im.alt='GIF'; im.loading='lazy'; im.className='comment-gif';
+    tx.appendChild(im);
+  }
   const meta=document.createElement('div'); meta.className='cmeta';
   if(!isReply){
     const rb=document.createElement('button'); rb.type='button'; rb.textContent='Reply';
@@ -1172,6 +1217,133 @@ loadWall(); } });
   }));
   document.addEventListener('keydown',e=>{ if(e.key==='Escape') sortSheet.classList.remove('open'); });
 })();
+</script>
+
+<div class="media-sheet" id="gifSheet" role="dialog" aria-label="Choose a GIF">
+  <div class="sheet-grab"></div>
+  <div class="gif-search-row">
+    <label class="gif-search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#b0b3b8" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="gifSearch" type="search" placeholder="Search GIFs" aria-label="Search GIFs"></label>
+    <button class="gif-done" id="gifDone">Done</button>
+  </div>
+  <div class="gif-grid" id="gifGrid"></div>
+  <div class="gif-note" id="gifNote"></div>
+</div>
+<div class="media-sheet" id="recSheet" role="dialog" aria-label="Record a voice note">
+  <div class="sheet-grab"></div>
+  <div class="rec-wrap">
+    <div class="rec-time" id="recTime">0:00</div>
+    <button class="rec-btn" id="recBtn">Record</button>
+    <div id="recPreview"></div>
+    <div class="rec-actions">
+      <button class="rec-cancel" id="recCancel">Cancel</button>
+      <button class="rec-send" id="recSend" hidden>Send voice note</button>
+    </div>
+  </div>
+</div>
+<script>
+const GIPHY_KEY = window.GIPHY_KEY || '';
+let mediaTarget = {postId:null, parentId:''};
+let gifTimer=null;
+async function loadGifs(q){
+  const grid=document.getElementById('gifGrid'), note=document.getElementById('gifNote');
+  grid.textContent='';
+  if(!GIPHY_KEY){ note.textContent='GIF search is almost ready. The free GIPHY key still needs to be connected.'; return; }
+  note.textContent='Loading GIFs...';
+  try{
+    const url = q
+      ? 'https://api.giphy.com/v1/gifs/search?api_key='+GIPHY_KEY+'&q='+encodeURIComponent(q)+'&limit=30&rating=pg-13'
+      : 'https://api.giphy.com/v1/gifs/trending?api_key='+GIPHY_KEY+'&limit=30&rating=pg-13';
+    const r=await fetch(url); const d=await r.json();
+    note.textContent = (d.data && d.data.length) ? 'Powered by GIPHY' : 'No GIFs found. Try another word.';
+    for(const g of (d.data||[])){
+      const b=document.createElement('button'); b.type='button';
+      const im=document.createElement('img'); im.loading='lazy'; im.alt=g.title||'GIF';
+      im.src=g.images.fixed_width_downsampled.url;
+      b.appendChild(im);
+      b.addEventListener('click', async ()=>{
+        document.getElementById('gifSheet').classList.remove('open');
+        try{ await postComment(mediaTarget.postId, '', mediaTarget.parentId, 'gif', g.images.fixed_width.url);
+          renderWall(); if(sheetPostId===mediaTarget.postId) renderSheet(); toast('GIF posted');
+        }catch(e){ toast(e.message); }
+      });
+      grid.appendChild(b);
+    }
+  }catch(e){ note.textContent='GIF search could not load. Check connection and try again.'; }
+}
+function openGifPicker(postId, parentId){
+  mediaTarget={postId, parentId:parentId||''};
+  document.getElementById('gifSheet').classList.add('open');
+  loadGifs(document.getElementById('gifSearch').value.trim() || 'congratulations graduation');
+}
+document.getElementById('gifDone').addEventListener('click',()=>document.getElementById('gifSheet').classList.remove('open'));
+document.getElementById('gifSearch').addEventListener('input',e=>{
+  clearTimeout(gifTimer);
+  gifTimer=setTimeout(()=>loadGifs(e.target.value.trim() || 'congratulations graduation'),450);
+});
+let recorder=null, recChunks=[], recStream=null, recStarted=0, recTick=null, recData='';
+function recReset(){
+  clearInterval(recTick);
+  if(recStream) recStream.getTracks().forEach(t=>t.stop());
+  recorder=null; recStream=null; recData='';
+  document.getElementById('recTime').textContent='0:00';
+  const b=document.getElementById('recBtn'); b.textContent='Record'; b.classList.remove('stop'); b.hidden=false;
+  document.getElementById('recPreview').textContent='';
+  document.getElementById('recSend').hidden=true;
+}
+function openRecorder(postId, parentId){
+  mediaTarget={postId, parentId:parentId||''};
+  recReset();
+  document.getElementById('recSheet').classList.add('open');
+}
+document.getElementById('recCancel').addEventListener('click',()=>{
+  if(recorder && recorder.state==='recording') recorder.stop();
+  recReset();
+  document.getElementById('recSheet').classList.remove('open');
+});
+document.getElementById('recBtn').addEventListener('click', async ()=>{
+  const btn=document.getElementById('recBtn');
+  if(recorder && recorder.state==='recording'){ recorder.stop(); return; }
+  try{
+    recStream=await navigator.mediaDevices.getUserMedia({audio:true});
+  }catch(e){ toast('Microphone permission needed to record'); return; }
+  const mime = MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : (MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : '');
+  recorder=new MediaRecorder(recStream, mime?{mimeType:mime,audioBitsPerSecond:32000}:{audioBitsPerSecond:32000});
+  recChunks=[];
+  recorder.addEventListener('dataavailable',e=>{ if(e.data.size) recChunks.push(e.data); });
+  recorder.addEventListener('stop',()=>{
+    clearInterval(recTick);
+    if(recStream) recStream.getTracks().forEach(t=>t.stop());
+    const blob=new Blob(recChunks,{type:recorder.mimeType||'audio/webm'});
+    const reader=new FileReader();
+    reader.onload=()=>{
+      recData=String(reader.result).replace(/^data:audio\/[^;]+/,'data:'+(blob.type.split(';')[0]));
+      const au=document.createElement('audio'); au.controls=true; au.src=recData;
+      const prev=document.getElementById('recPreview'); prev.textContent=''; prev.appendChild(au);
+      btn.hidden=true;
+      document.getElementById('recSend').hidden=false;
+    };
+    reader.readAsDataURL(blob);
+  });
+  recorder.start();
+  recStarted=Date.now();
+  btn.textContent='Stop'; btn.classList.add('stop');
+  recTick=setInterval(()=>{
+    const sec=Math.floor((Date.now()-recStarted)/1000);
+    document.getElementById('recTime').innerHTML='<span class="rec-dot"></span>'+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
+    if(sec>=60 && recorder.state==='recording') recorder.stop();
+  },250);
+});
+document.getElementById('recSend').addEventListener('click', async ()=>{
+  if(!recData) return;
+  try{ await postComment(mediaTarget.postId, '', mediaTarget.parentId, 'audio', recData);
+    recReset();
+    document.getElementById('recSheet').classList.remove('open');
+    renderWall(); if(sheetPostId===mediaTarget.postId) renderSheet(); toast('Voice note posted');
+  }catch(e){ toast(e.message); }
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){ document.getElementById('gifSheet').classList.remove('open'); document.getElementById('recSheet').classList.remove('open'); }
+});
 </script>
 </body>
 </html>
