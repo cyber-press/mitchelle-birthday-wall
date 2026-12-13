@@ -745,7 +745,8 @@ function reactionRow(postId){
     ev.stopPropagation();
     if(longPressed){ longPressed=false; return; }
     if(picker.classList.contains('open')){ picker.classList.remove('open'); return; }
-    react(postId, mine && mine!=='👍🏾' ? mine : '👍🏾');
+    if(mine && mine!=='👍🏾'){ openPicker(); return; }
+    react(postId, '👍🏾');
   });
   const chatBtn=document.createElement('button'); chatBtn.type='button'; chatBtn.className='fb-act';
   chatBtn.innerHTML = CHAT + (cc ? '<span class="act-badge">'+cc+'</span>' : '');
