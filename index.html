@@ -482,12 +482,6 @@ async function postComment(postId, message, parentId){
 function commentForm(postId, parentId, placeholder){
   const wrap=document.createElement('div');
   let nameInput=null;
-  if(!localStorage.getItem('mw-name')){
-    nameInput=document.createElement('input'); nameInput.type='text'; nameInput.maxLength=60;
-    nameInput.placeholder='Your name'; nameInput.setAttribute('aria-label','Your name');
-    nameInput.style.cssText='width:100%;padding:12px 14px;border:1.5px solid #ddd3c4;border-radius:999px;font-size:16px;font-family:inherit;background:#fffdf8;color:var(--ink);margin-bottom:8px';
-    wrap.appendChild(nameInput);
-  }
   const form=document.createElement('div'); form.className='comment-form' + (parentId ? ' reply-form' : '');
   if(parentId) form.style.marginLeft='0';
   const input=document.createElement('input'); input.type='text'; input.maxLength=500;
@@ -496,11 +490,6 @@ function commentForm(postId, parentId, placeholder){
   const btn=document.createElement('button'); btn.type='button'; btn.textContent='Post';
   const send=async()=>{
     const message=input.value.trim(); if(!message){ input.focus(); return; }
-    if(nameInput){
-      const n=nameInput.value.trim();
-      if(!n){ nameInput.focus(); toast('Add your name first'); return; }
-      rememberName(n);
-    }
     btn.disabled=true;
     try{ await postComment(postId, message, parentId); openThreads.add(postId); renderWall(); if(sheetPostId===postId) renderSheet(); toast('Comment posted'); }
     catch(e){ toast(e.message); btn.disabled=false; }
@@ -587,7 +576,7 @@ function renderSheet(){
   }
   for(const c of tops) body.appendChild(commentNode(sheetPostId, c, false));
   const formHolder=document.getElementById('sheetForm'); formHolder.textContent='';
-  formHolder.appendChild(commentForm(sheetPostId, '', 'Comment as ' + (localStorage.getItem('mw-name') || 'you') + '...'));
+  formHolder.appendChild(commentForm(sheetPostId, '', 'Write a comment...'));
 }
 function openSheet(postId, title){
   sheetPostId=postId;
