@@ -543,6 +543,12 @@
   .stat{ text-align:center; }
   .stat b{ font-size:40px; }
   @media (min-width:900px){ .hero{ padding-right:38%; } }
+
+  /* Smooth swipe carousel */
+  .lb-stage{ width:100%; max-width:920px; overflow:hidden; touch-action:pan-y; cursor:grab; }
+  .lb-stage:active{ cursor:grabbing; }
+  .lb-track{ display:flex; width:100%; transform:translateX(-100%); will-change:transform; }
+  .lb-track img{ flex:0 0 100%; width:100%; max-height:72dvh; object-fit:contain; border-radius:16px; user-select:none; -webkit-user-drag:none; pointer-events:none; padding:0 4px; }
 </style>
 </head>
 <body>
@@ -634,7 +640,7 @@
 </div>
 <div class="lightbox" id="lightbox" role="dialog" aria-label="Photo viewer">
   <button class="lb-close" id="lbClose" aria-label="Close">✕</button>
-  <img id="lbImg" alt="Graduation photo for Mitchelle">
+  <div class="lb-stage" id="lbStage"><div class="lb-track" id="lbTrack"><img id="lbPrevImg" alt=""><img id="lbImg" alt="Graduation photo for Mitchelle"><img id="lbNextImg" alt=""></div></div>
   <div class="lb-meta"><b id="lbWho"></b><span id="lbWhen"></span></div>
   <div class="reactions lb-reactions" id="lbReactions"></div>
   <div class="lb-row">
@@ -1235,7 +1241,12 @@ function photoItems(){ return wallItems.filter(x=>x.kind==='photo'); }
 let lbReturnFocus=null;
 async function openLightbox(id){ lbReturnFocus=document.activeElement; const photos=photoItems(); lbIndex=Math.max(0,photos.findIndex(x=>x.id===id)); await showLightbox(); lb.classList.add('open'); document.body.style.overflow='hidden'; }
 async function showLightbox(){ const photos=photoItems(); const p=photos[lbIndex]; if(!p) return;
+  const track=document.getElementById('lbTrack');
+  track.style.transition='none'; track.style.transform='translateX(-100%)';
   document.getElementById('lbImg').src=await fetchImage(p.id);
+  const prev=photos[(lbIndex-1+photos.length)%photos.length], next=photos[(lbIndex+1)%photos.length];
+  fetchImage(prev.id).then(src=>{ document.getElementById('lbPrevImg').src=src; }).catch(()=>{});
+  fetchImage(next.id).then(src=>{ document.getElementById('lbNextImg').src=src; }).catch(()=>{});
   document.getElementById('lbWho').textContent=(p.name?'From '+p.name:'From a friend')+'  ·  '+(lbIndex+1)+' of '+photos.length;
   document.getElementById('lbWhen').textContent=timeAgo(p.created_at);
   renderLbReactions();
@@ -1243,11 +1254,36 @@ async function showLightbox(){ const photos=photoItems(); const p=photos[lbIndex
 function closeLightbox(){ lb.classList.remove('open'); document.body.style.overflow=''; if(lbReturnFocus) lbReturnFocus.focus(); }
 document.getElementById('lbClose').addEventListener('click',closeLightbox);
 lb.addEventListener('click',e=>{ if(e.target===lb) closeLightbox(); });
-document.getElementById('lbPrev').addEventListener('click',async()=>{ const n=photoItems().length; lbIndex=(lbIndex-1+n)%n; await showLightbox(); });
-document.getElementById('lbNext').addEventListener('click',async()=>{ const n=photoItems().length; lbIndex=(lbIndex+1)%n; await showLightbox(); });
+document.getElementById('lbPrev').addEventListener('click',()=>lbGo(-1));
+document.getElementById('lbNext').addEventListener('click',()=>lbGo(1));
 document.addEventListener('keydown',async e=>{ if(!lb.classList.contains('open')) return; if(e.key==='Escape') closeLightbox(); if(e.key==='ArrowLeft') document.getElementById('lbPrev').click(); if(e.key==='ArrowRight') document.getElementById('lbNext').click(); });
-let touchX=null;
-lb.addEventListener('touchstart',e=>{ touchX=e.touches[0].clientX; },{passive:true});
+let dragX=null, dragY=null, dragDX=0, dragT=0, dragAxis=null;
+const lbStage=document.getElementById('lbStage'), lbTrack=document.getElementById('lbTrack');
+function lbGo(dir){
+  const n=photoItems().length; if(!n) return;
+  lbTrack.style.transition='transform .32s cubic-bezier(0.23,1,0.32,1)';
+  lbTrack.style.transform='translateX('+(dir>0?-200:0)+'%)';
+  setTimeout(async()=>{ lbIndex=(lbIndex+dir+n)%n; await showLightbox(); },300);
+}
+lbStage.addEventListener('pointerdown',e=>{ dragX=e.clientX; dragY=e.clientY; dragDX=0; dragAxis=null; dragT=Date.now(); lbTrack.style.transition='none'; lbStage.setPointerCapture(e.pointerId); });
+lbStage.addEventListener('pointermove',e=>{
+  if(dragX===null) return;
+  const dx=e.clientX-dragX, dy=e.clientY-dragY;
+  if(!dragAxis && Math.max(Math.abs(dx),Math.abs(dy))>8) dragAxis=Math.abs(dx)>Math.abs(dy)?'x':'y';
+  if(dragAxis!=='x') return;
+  dragDX=dx;
+  lbTrack.style.transform='translateX(calc(-100% + '+dx+'px))';
+});
+function dragEnd(){
+  if(dragX===null) return;
+  const velocity=dragDX/Math.max(1,Date.now()-dragT);
+  const threshold=Math.min(90, lbStage.clientWidth*0.22);
+  if(dragAxis==='x' && (Math.abs(dragDX)>threshold || Math.abs(velocity)>0.45)) lbGo(dragDX<0?1:-1);
+  else { lbTrack.style.transition='transform .28s cubic-bezier(0.23,1,0.32,1)'; lbTrack.style.transform='translateX(-100%)'; }
+  dragX=null; dragAxis=null; dragDX=0;
+}
+lbStage.addEventListener('pointerup',dragEnd);
+lbStage.addEventListener('pointercancel',dragEnd);
 lb.addEventListener('touchend',e=>{ if(touchX===null) return; const dx=e.changedTouches[0].clientX-touchX; if(Math.abs(dx)>50){ document.getElementById(dx<0?'lbNext':'lbPrev').click(); } touchX=null; },{passive:true});
 document.getElementById('adminIcon').addEventListener('click', async () => {
   if(adminKey){ document.getElementById('adminBar').scrollIntoView({behavior:'smooth',block:'center'}); return; }
