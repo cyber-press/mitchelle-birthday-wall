@@ -607,13 +607,7 @@ function commentNode(postId, c, isReply){
 function commentsSection(postId){
   const sec=document.createElement('div'); sec.className='comments' + (openThreads.has(postId) ? ' open' : ''); sec.id='comments-'+postId;
   const all=commentData[postId] || [];
-  let tops=all.filter(c=>!c.parent_id);
-  if(commentSort==='newest') tops=[...tops].sort((a,b)=>b.created_at-a.created_at);
-  else if(commentSort==='relevant') tops=[...tops].sort((a,b)=>(((reactionCounts[b.id]||{})['👍🏾']||0)+all.filter(x=>x.parent_id===b.id).length)-(((reactionCounts[a.id]||{})['👍🏾']||0)+all.filter(x=>x.parent_id===a.id).length));
-  const rc=reactionCounts[sheetPostId]||{};
-  const rTotal=Object.values(rc).reduce((a,b)=>a+b,0);
-  const rEl=document.getElementById('sheetReactions');
-  rEl.innerHTML = rTotal ? rTotal + '<span class="ric" style="background:#0866ff">👍</span><span class="ric" style="background:#e41e3f">❤️</span>' : '';
+  const tops=all.filter(c=>!c.parent_id);
   if(!tops.length){
     const none=document.createElement('div'); none.className='no-comments';
     none.textContent='No comments yet. Be the first to congratulate Mitchelle.';
@@ -646,7 +640,14 @@ function renderSheet(){
   }
   const all=commentData[sheetPostId] || [];
   document.getElementById('sheetCount').textContent = all.length + (all.length===1 ? ' comment' : ' comments');
-  const tops=all.filter(c=>!c.parent_id);
+  let tops=all.filter(c=>!c.parent_id);
+  if(commentSort==='newest') tops=[...tops].sort((a,b)=>b.created_at-a.created_at);
+  else if(commentSort==='relevant') tops=[...tops].sort((a,b)=>(((reactionCounts[b.id]||{})['👍🏾']||0)+all.filter(x=>x.parent_id===b.id).length)-(((reactionCounts[a.id]||{})['👍🏾']||0)+all.filter(x=>x.parent_id===a.id).length));
+  const rc=reactionCounts[sheetPostId]||{};
+  const rTotal=Object.values(rc).reduce((a,b)=>a+b,0);
+  const rEl=document.getElementById('sheetReactions');
+  rEl.innerHTML = rTotal ? rTotal + '<span class="ric" style="background:#0866ff">👍</span><span class="ric" style="background:#e41e3f">❤️</span>' : '';
+
   if(!tops.length){
     const none=document.createElement('div'); none.className='no-comments';
     none.textContent='No comments yet. Be the first to congratulate Mitchelle.';
