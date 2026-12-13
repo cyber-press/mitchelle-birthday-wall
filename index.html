@@ -100,6 +100,15 @@
   .confetti { position:fixed; top:-12px; z-index:70; pointer-events:none; border-radius:2px; animation:fall linear forwards; }
   @keyframes fall { to { transform:translateY(105vh) rotate(720deg); opacity:.9; } }
   @media (prefers-reduced-motion: reduce){ .confetti{ display:none; } }
+
+  .admin-bar { display:none; background:#243344; color:#fff; border-radius:16px; padding:16px 18px; margin:0 0 18px; align-items:center; gap:12px; flex-wrap:wrap; }
+  .admin-bar.on { display:flex; }
+  .admin-bar b { font-size:16px; }
+  .admin-bar span { color:#c9d2dd; font-size:14px; }
+  .admin-bar button { margin-left:auto; padding:11px 16px; border-radius:11px; border:0; background:rgba(255,255,255,.14); color:#fff; font-weight:800; cursor:pointer; font-family:inherit; min-height:44px; }
+  .admin-actions { display:flex; gap:8px; margin-top:12px; }
+  .admin-actions button { flex:1; padding:12px; border-radius:11px; border:1.5px solid #ddd3c4; background:#fffdf8; font-weight:800; font-size:14px; cursor:pointer; font-family:inherit; min-height:46px; color:#243344; }
+  .admin-actions button.del { background:#b3261e; border-color:#b3261e; color:#fff; }
 </style>
 </head>
 <body>
@@ -158,6 +167,7 @@
     <h2>Mitchelle's Celebration Wall 🎓</h2>
     <span id="count"></span>
   </div>
+  <div class="admin-bar" id="adminBar"><b>🔐 Admin mode</b><span>You can edit or delete any photo or message.</span><button id="adminExit">Exit admin</button></div>
   <div class="filters" id="filters">
     <button data-filter="all" class="active">All</button>
     <button data-filter="photo">📸 Photos</button>
@@ -198,6 +208,44 @@ let activeFilter = 'all';
 let lbIndex = 0;
 const seenIds = new Set(JSON.parse(localStorage.getItem('mw-seen') || '[]'));
 let firstLoad = true;
+let adminKey = sessionStorage.getItem('mw-admin') || '';
+async function adminCall(method, body){
+  const res = await fetch('/api/admin', { method, headers:{'Content-Type':'application/json','x-admin-key':adminKey}, body: body?JSON.stringify(body):undefined });
+  const data = await res.json().catch(()=>({}));
+  if(!res.ok) throw new Error(data.error || 'Admin action failed');
+  return data;
+}
+async function enterAdmin(key){
+  adminKey = key;
+  try{ await adminCall('GET'); sessionStorage.setItem('mw-admin', key); document.getElementById('adminBar').classList.add('on'); renderWall(); toast('🔐 Admin mode on'); return true; }
+  catch(e){ adminKey=''; sessionStorage.removeItem('mw-admin'); toast('Wrong admin key'); return false; }
+}
+function adminButtons(item){
+  const row=document.createElement('div'); row.className='admin-actions';
+  const edit=document.createElement('button'); edit.textContent='✏️ Edit';
+  const del=document.createElement('button'); del.textContent='🗑 Delete'; del.className='del';
+  edit.addEventListener('click', async () => {
+    try{
+      if(item.kind==='wish'){
+        const name=prompt('Name', item.name||''); if(name===null) return;
+        const message=prompt('Message', item.message||''); if(message===null) return;
+        await adminCall('PATCH',{kind:'wish',id:item.id,name,message});
+      } else {
+        const name=prompt('Name (who shared it)', item.name||''); if(name===null) return;
+        const caption=prompt('Caption (optional)', item.caption||''); if(caption===null) return;
+        await adminCall('PATCH',{kind:'photo',id:item.id,name,caption});
+      }
+      toast('✏️ Saved'); await loadWall();
+    }catch(e){ toast(e.message); }
+  });
+  del.addEventListener('click', async () => {
+    if(!confirm('Delete this '+(item.kind==='wish'?'message':'photo')+' from the wall? This cannot be undone.')) return;
+    try{ await adminCall('DELETE',{kind:item.kind,id:item.id}); toast('🗑 Deleted'); await loadWall(); }
+    catch(e){ toast(e.message); }
+  });
+  row.appendChild(edit); row.appendChild(del); return row;
+}
+
 function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),3400); }
 function timeAgo(ts){ const d=Date.now()-ts; const m=Math.floor(d/60000); if(m<1) return 'just now'; if(m<60) return m+(m===1?' minute ago':' minutes ago'); const h=Math.floor(m/60); if(h<24) return h+(h===1?' hour ago':' hours ago'); const days=Math.floor(h/24); if(days<7) return days+(days===1?' day ago':' days ago'); return new Date(ts).toLocaleDateString(undefined,{month:'short',day:'numeric'}); }
 function confetti(){ const colors=['#c17a35','#e8b877','#243344','#7a4a1f','#fff']; for(let i=0;i<70;i++){ const c=document.createElement('div'); c.className='confetti'; const sz=6+Math.random()*7; c.style.cssText='left:'+(Math.random()*100)+'vw;width:'+sz+'px;height:'+(sz*0.5)+'px;background:'+colors[i%colors.length]+';animation-duration:'+(1.6+Math.random()*1.6)+'s;animation-delay:'+(Math.random()*0.35)+'s;transform:rotate('+(Math.random()*360)+'deg)'; document.body.appendChild(c); setTimeout(()=>c.remove(),3800);} }
@@ -335,7 +383,7 @@ function renderWall() {
         from.textContent = item.name ? '— ' + item.name : '— A friend';
         if (!seenIds.has(item.id)) { card.classList.add('new'); const b=document.createElement('span'); b.className='new-badge'; b.textContent='NEW'; from.appendChild(b); }
         const when = document.createElement('div'); when.className='when'; when.textContent = timeAgo(item.created_at);
-        card.appendChild(msg); card.appendChild(from); card.appendChild(when); grid.appendChild(card);
+        card.appendChild(msg); card.appendChild(from); card.appendChild(when); if(adminKey) card.appendChild(adminButtons(item)); grid.appendChild(card);
         continue;
       }
       const p = item;
@@ -381,7 +429,7 @@ function renderWall() {
           dl.textContent = 'Try again';
         }
       });
-      meta.appendChild(dl);
+      meta.appendChild(dl); if(adminKey) meta.appendChild(adminButtons(p));
       card.appendChild(img);
       card.appendChild(meta);
       grid.appendChild(card);
@@ -461,6 +509,10 @@ document.addEventListener('keydown',async e=>{ if(!lb.classList.contains('open')
 let touchX=null;
 lb.addEventListener('touchstart',e=>{ touchX=e.touches[0].clientX; },{passive:true});
 lb.addEventListener('touchend',e=>{ if(touchX===null) return; const dx=e.changedTouches[0].clientX-touchX; if(Math.abs(dx)>50){ document.getElementById(dx<0?'lbNext':'lbPrev').click(); } touchX=null; },{passive:true});
+document.getElementById('adminExit').addEventListener('click',()=>{ adminKey=''; sessionStorage.removeItem('mw-admin'); document.getElementById('adminBar').classList.remove('on'); renderWall(); toast('Admin mode off'); });
+if(new URLSearchParams(location.search).has('admin')){
+  const k=prompt('Enter admin key'); if(k) enterAdmin(k.trim());
+} else if(adminKey){ enterAdmin(adminKey); }
 loadWall();
 setInterval(() => { if (!document.hidden) { function updateTop() {
   const total = Number(document.getElementById('statPhotos').textContent || 0) + Number(document.getElementById('statWishes').textContent || 0);
