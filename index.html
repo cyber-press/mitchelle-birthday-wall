@@ -105,7 +105,7 @@
   .admin-bar.on { display:flex; }
   .admin-bar b { font-size:16px; }
   .admin-bar span { color:#c9d2dd; font-size:14px; }
-  .admin-bar button { margin-left:auto; padding:11px 16px; border-radius:11px; border:0; background:rgba(255,255,255,.14); color:#fff; font-weight:800; cursor:pointer; font-family:inherit; min-height:44px; }
+  .admin-bar button { margin-left:0; padding:11px 16px; border-radius:11px; border:0; background:rgba(255,255,255,.14); color:#fff; font-weight:800; cursor:pointer; font-family:inherit; min-height:44px; }
   .admin-actions { display:flex; gap:8px; margin-top:12px; }
   .admin-actions button { flex:1; padding:12px; border-radius:11px; border:1.5px solid #ddd3c4; background:#fffdf8; font-weight:800; font-size:14px; cursor:pointer; font-family:inherit; min-height:46px; color:#243344; }
   .admin-actions button.del { background:#b3261e; border-color:#b3261e; color:#fff; }
@@ -167,7 +167,7 @@
     <h2>Mitchelle's Celebration Wall 🎓</h2>
     <span id="count"></span>
   </div>
-  <div class="admin-bar" id="adminBar"><b>🔐 Admin mode</b><span>You can edit or delete any photo or message.</span><button id="adminExit">Exit admin</button></div>
+  <div class="admin-bar" id="adminBar"><b>🔐 Admin mode</b><span>You can edit or delete any photo or message.</span><span style="flex:1"></span><button id="adminPw">🔑 Change password</button><button id="adminExit">Exit admin</button></div>
   <div class="filters" id="filters">
     <button data-filter="all" class="active">All</button>
     <button data-filter="photo">📸 Photos</button>
@@ -509,6 +509,18 @@ document.addEventListener('keydown',async e=>{ if(!lb.classList.contains('open')
 let touchX=null;
 lb.addEventListener('touchstart',e=>{ touchX=e.touches[0].clientX; },{passive:true});
 lb.addEventListener('touchend',e=>{ if(touchX===null) return; const dx=e.changedTouches[0].clientX-touchX; if(Math.abs(dx)>50){ document.getElementById(dx<0?'lbNext':'lbPrev').click(); } touchX=null; },{passive:true});
+document.getElementById('adminPw').addEventListener('click', async () => {
+  const pw = prompt('Set your own admin password (at least 6 characters). The long code will stop working.');
+  if(pw === null) return;
+  if(pw.length < 6){ toast('Password must be at least 6 characters'); return; }
+  const again = prompt('Type it again to confirm');
+  if(again !== pw){ toast('Passwords did not match, nothing changed'); return; }
+  try{
+    await adminCall('POST',{action:'set-password',password:pw});
+    adminKey = pw; sessionStorage.setItem('mw-admin', pw);
+    toast('🔑 Your password is set. Use it next time.');
+  }catch(e){ toast(e.message); }
+});
 document.getElementById('adminExit').addEventListener('click',()=>{ adminKey=''; sessionStorage.removeItem('mw-admin'); document.getElementById('adminBar').classList.remove('on'); renderWall(); toast('Admin mode off'); });
 if(new URLSearchParams(location.search).has('admin')){
   const k=prompt('Enter admin key'); if(k) enterAdmin(k.trim());
