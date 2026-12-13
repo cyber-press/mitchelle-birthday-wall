@@ -303,6 +303,33 @@
 
   .lb-nav{ width:56px; height:56px; border-radius:50%; display:grid; place-items:center; padding:0; }
   .lb-nav svg{ width:26px; height:26px; stroke:#fff; fill:none; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+
+  /* Audit fixes */
+  .topbar{ background:#f7f3ea; backdrop-filter:none; -webkit-backdrop-filter:none; }
+  .card{ animation:none !important; }
+  .tabs a{ flex:1; text-align:center; padding:14px 10px; border-radius:999px; font-weight:800; color:var(--ink); text-decoration:none; min-height:48px; display:flex; align-items:center; justify-content:center; }
+  .tabs{ display:flex; gap:8px; }
+  .tabs a.active{ background:var(--ink); color:#fff; }
+  .lightbox{ background:rgba(10,16,24,.96) !important; }
+  .lb-row{ padding-bottom:calc(10px + env(safe-area-inset-bottom)); }
+  .comment .cmeta button{ padding:10px 8px; min-height:40px; font-size:13.5px; }
+  .sheet-head .pill{ background:var(--accent-soft); color:var(--accent); }
+  .sheet-context{ display:flex; gap:12px; align-items:center; background:#f7f2e9; border-radius:16px; padding:10px 12px; margin-bottom:16px; }
+  .sheet-context img{ width:56px; height:56px; object-fit:cover; border-radius:12px; flex:none; }
+  .sheet-context b{ font-size:15px; display:block; }
+  .sheet-context span{ font-size:14px; color:var(--muted); display:block; overflow-wrap:anywhere; }
+  .wish{ display:flex; flex-direction:column; }
+  .wish .reactions{ margin-top:auto; }
+  .card{ display:flex; flex-direction:column; }
+  .card .meta{ flex:1; display:flex; flex-direction:column; }
+  .card .reactions{ margin-top:auto; }
+  input[type=file]{ padding:16px; border:2px dashed #d8c9ae; border-radius:16px; background:#fffdf8; width:100%; font-size:15px; }
+  input[type=file]::file-selector-button{ background:var(--ink); color:#fff; border:0; border-radius:999px; padding:12px 20px; font-weight:800; font-family:inherit; cursor:pointer; margin-right:12px; min-height:46px; }
+  .react-picker{ left:50%; transform:translateX(-50%); }
+  .react-picker.open{ animation:pickerInC .2s var(--ease-out) both; }
+  @keyframes pickerInC{ from{ opacity:0; transform:translateX(-50%) scale(.92) translateY(4px);} to{ opacity:1; transform:translateX(-50%);} }
+  .react-picker button{ font-size:29px; min-width:47px; min-height:47px; }
+  @media (max-width:480px){ .react-picker button{ font-size:25px; min-width:41px; min-height:41px; } }
 </style>
 </head>
 <body>
@@ -311,11 +338,11 @@
   <div class="topbar-inner">
     <div class="logo">M</div>
     <div class="brand"><b>Mitchelle's Graduation</b><span>Celebration wall</span></div>
-    <div class="count-pill" id="topCount">🎓 0 shared</div>
+    <div class="count-pill" id="topCount">🎓 Loading...</div>
   </div>
   <nav class="tabs">
-    <a href="#share" class="active">Share</a>
-    <a href="#wall">Celebration wall</a>
+    <a href="#share" class="active" id="tabShare">Add photo</a>
+    <a href="#wall" id="tabWall">Celebration wall</a>
   </nav>
 </div>
 <header>
@@ -332,8 +359,8 @@
 </header>
 <main>
   <div class="stats">
-    <div class="stat"><b id="statPhotos">0</b><span>Photos shared</span></div>
-    <div class="stat"><b id="statWishes">0</b><span>Congratulation messages</span></div>
+    <div class="stat"><b id="statPhotos">–</b><span>Photos shared</span></div>
+    <div class="stat"><b id="statWishes">–</b><span>Congratulation messages</span></div>
   </div>
 
   <section class="upload-card" id="share">
@@ -369,13 +396,13 @@
     <button data-filter="photo">Photos</button>
     <button data-filter="wish">Messages</button>
     <span class="spacer"></span>
-    <button id="shareLinkBtn">Share wall</button>
+    <button id="shareLinkBtn">Copy wall link</button>
     <button id="downloadAllBtn" class="gold">Download all photos</button>
   </div>
   <div class="grid" id="grid"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
-  <div class="empty" id="empty">Nothing on the wall yet. Be the first to share a photo or leave Mitchelle a congratulation message! 🎉</div>
+  <div class="empty" id="empty" style="display:none">Nothing on the wall yet. Be the first to share a photo or leave Mitchelle a congratulation message! 🎉</div>
 </main>
-<footer>Made with love for Mitchelle's graduation 🎓<div style="margin-top:14px"><button id="adminIcon" aria-label="Admin login" title="Admin" style="background:none;border:0;cursor:pointer;font-size:22px;opacity:.55;padding:10px;min-width:46px;min-height:46px">🔐</button></div></footer>
+<footer>Made with love for Mitchelle's graduation 🎓<div style="margin-top:14px"><button id="adminIcon" aria-label="Admin login" title="Admin" style="background:none;border:0;cursor:pointer;font-size:24px;opacity:.7;padding:12px;min-width:52px;min-height:52px;background:#efe8da;border-radius:50%">🔐</button></div></footer>
 
 <div class="sheet-backdrop" id="sheetBackdrop"></div>
 <div class="sheet" id="commentSheet" role="dialog" aria-label="Comments">
@@ -539,6 +566,15 @@ function commentsSection(postId){
 let sheetPostId=null;
 function renderSheet(){
   const body=document.getElementById('sheetBody'); body.textContent='';
+  const ctxItem=wallItems.find(x=>x.id===sheetPostId);
+  if(ctxItem){
+    const ctx=document.createElement('div'); ctx.className='sheet-context';
+    if(ctxItem.kind==='photo'){ const im=document.createElement('img'); im.alt=''; fetchImage(ctxItem.id).then(src=>{ im.src=src; }).catch(()=>{}); ctx.appendChild(im); }
+    const tx=document.createElement('div');
+    const b=document.createElement('b'); b.textContent=ctxItem.name ? 'From '+ctxItem.name : 'From a friend';
+    const sp=document.createElement('span'); sp.textContent=ctxItem.kind==='wish' ? ctxItem.message : (ctxItem.caption || 'Graduation photo');
+    tx.appendChild(b); tx.appendChild(sp); ctx.appendChild(tx); body.appendChild(ctx);
+  }
   const all=commentData[sheetPostId] || [];
   document.getElementById('sheetCount').textContent = all.length + (all.length===1 ? ' comment' : ' comments');
   const tops=all.filter(c=>!c.parent_id);
@@ -647,6 +683,7 @@ function reactionRow(postId){
   return row;
 }
 document.addEventListener('click', () => document.querySelectorAll('.react-picker.open').forEach(x=>x.classList.remove('open')));
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') document.querySelectorAll('.react-picker.open').forEach(x=>x.classList.remove('open')); });
 function renderLbReactions(){
   const photos=photoItems(); const p=photos[lbIndex]; const holder=document.getElementById('lbReactions');
   holder.textContent=''; if(!p) return;
@@ -820,7 +857,9 @@ async function loadWall() {
 }
 function renderWall() {
     const items = wallItems.filter(x => activeFilter==='all' || x.kind===activeFilter);
-    countEl.textContent = wallItems.length ? wallItems.length + (wallItems.length === 1 ? ' post' : ' posts') + ' shared with love' : '';
+    const label = activeFilter==='photo' ? ' photos' : activeFilter==='wish' ? ' messages' : (items.length===1 ? ' post' : ' posts');
+    countEl.textContent = items.length ? items.length + label + ' shared with love' : '';
+    document.getElementById('downloadAllBtn').style.display = activeFilter==='wish' ? 'none' : '';
     empty.style.display = items.length ? 'none' : 'block';
     empty.textContent = wallItems.length ? 'Nothing here yet in this view.' : 'Nothing on the wall yet. Be the first to share a photo or leave Mitchelle a congratulation message! 🎉';
     grid.textContent = '';
@@ -842,7 +881,7 @@ function renderWall() {
       img.alt = 'Graduation photo for Mitchelle' + (p.name ? ' from ' + p.name : '');
       img.loading = 'lazy';
       fetchImage(p.id).then(src => { img.src = src; }).catch(() => {});
-      img.title = 'Tap to view full size';
+      img.title = 'Tap to view full size'; img.tabIndex=0; img.setAttribute('role','button'); img.setAttribute('aria-label','View photo full size'); img.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); openLightbox(p.id); } });
       img.addEventListener('click', () => openLightbox(p.id));
       const meta = document.createElement('div');
       meta.className = 'meta';
@@ -987,6 +1026,17 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { fu
   document.getElementById('topCount').textContent = '🎓 ' + total + ' shared';
 }
 loadWall(); } });
+
+(function(){
+  const tabShare=document.getElementById('tabShare'), tabWall=document.getElementById('tabWall');
+  const wallEl=document.getElementById('wall');
+  function spy(){
+    const inWall = wallEl.getBoundingClientRect().top < innerHeight*0.45;
+    tabWall.classList.toggle('active', inWall);
+    tabShare.classList.toggle('active', !inWall);
+  }
+  addEventListener('scroll', spy, {passive:true}); spy();
+})();
 </script>
 </body>
 </html>
