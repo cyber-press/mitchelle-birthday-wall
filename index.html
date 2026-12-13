@@ -401,6 +401,7 @@ async function react(postId, emoji){
 }
 
 const SMILEY = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c.8 1.2 2 1.8 3.5 1.8s2.7-.6 3.5-1.8"/><circle cx="9" cy="10" r=".6" fill="currentColor"/><circle cx="15" cy="10" r=".6" fill="currentColor"/></svg>';
+const DOWNLOAD_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M6.5 10.5 12 16l5.5-5.5"/><path d="M4 19h16"/></svg>';
 const CHAT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 8h8M8 12h5"/></svg>';
 function commentCount(postId){ return (commentData[postId] || []).length; }
 async function loadComments(){
@@ -544,6 +545,7 @@ document.addEventListener('keydown', e=>{ if(e.key==='Escape' && sheetPostId) cl
     holder.appendChild(b);
   }
 })();
+const downloadHandlers = {};
 function reactionRow(postId){
   const row=document.createElement('div'); row.className='reactions';
   const counts = reactionCounts[postId] || {};
@@ -597,7 +599,15 @@ function reactionRow(postId){
     const item=wallItems.find(x=>x.id===postId);
     openSheet(postId, item && item.name ? 'From ' + item.name : '');
   });
-  row.appendChild(btn); row.appendChild(chatBtn); row.appendChild(picker);
+  row.appendChild(btn); row.appendChild(chatBtn);
+  if(downloadHandlers[postId]){
+    const dlBtn=document.createElement('button'); dlBtn.type='button'; dlBtn.className='icon-btn';
+    dlBtn.innerHTML=DOWNLOAD_ICON; dlBtn.title='Download photo';
+    dlBtn.setAttribute('aria-label','Download photo');
+    dlBtn.addEventListener('click', ev=>{ ev.stopPropagation(); downloadHandlers[postId](dlBtn); });
+    row.appendChild(dlBtn);
+  }
+  row.appendChild(picker);
   return row;
 }
 document.addEventListener('click', () => document.querySelectorAll('.react-picker.open').forEach(x=>x.classList.remove('open')));
@@ -812,13 +822,8 @@ function renderWall() {
         cap.textContent = p.caption;
         meta.appendChild(cap);
       }
-      const dl = document.createElement('a');
-      dl.className = 'dl';
-      dl.textContent = 'Download photo';
-      dl.href = '#';
-      dl.addEventListener('click', async (e) => {
-        e.preventDefault();
-        dl.textContent = 'Preparing...';
+      downloadHandlers[p.id] = async (btnEl) => {
+        btnEl.style.opacity='.5';
         try {
           const src = await fetchImage(p.id);
           const a = document.createElement('a');
@@ -827,12 +832,13 @@ function renderWall() {
           document.body.appendChild(a);
           a.click();
           a.remove();
-          dl.textContent = 'Download photo';
+          toast('Photo sent to your downloads');
         } catch {
-          dl.textContent = 'Try again';
+          toast('Download failed, try again');
         }
-      });
-      meta.appendChild(reactionRow(p.id)); meta.appendChild(dl); if(adminKey) meta.appendChild(adminButtons(p));
+        btnEl.style.opacity='';
+      };
+      meta.appendChild(reactionRow(p.id)); if(adminKey) meta.appendChild(adminButtons(p));
       card.appendChild(img);
       card.appendChild(meta);
       grid.appendChild(card);
