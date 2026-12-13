@@ -156,6 +156,16 @@
     .hero{ animation:none; } .skeleton{ animation:none; }
     button:active, .card:hover{ transform:none; }
   }
+
+  .reactions{ display:flex; gap:6px; flex-wrap:wrap; margin-top:12px; }
+  .reactions button{ padding:8px 11px; border-radius:999px; border:1.5px solid var(--line); background:#fffdf8; font-size:16px; cursor:pointer; font-family:inherit; min-height:40px; display:inline-flex; align-items:center; gap:5px; font-variant-numeric:tabular-nums; }
+  .reactions button b{ font-size:13px; color:var(--muted); }
+  .reactions button.mine{ background:var(--accent-soft); border-color:var(--accent); }
+  .reactions button.mine b{ color:var(--accent); }
+  .lb-reactions{ justify-content:center; margin-top:14px; }
+  .lb-reactions button{ background:rgba(255,255,255,.12); border-color:rgba(255,255,255,.3); }
+  .lb-reactions button b{ color:#fff; }
+  .lb-reactions button.mine{ background:var(--accent); border-color:var(--accent); }
 </style>
 </head>
 <body>
@@ -234,6 +244,7 @@
   <button class="lb-close" id="lbClose" aria-label="Close">✕</button>
   <img id="lbImg" alt="Graduation photo for Mitchelle">
   <div class="lb-meta"><b id="lbWho"></b><span id="lbWhen"></span></div>
+  <div class="reactions lb-reactions" id="lbReactions"></div>
   <div class="lb-row">
     <button class="lb-nav" id="lbPrev">← Prev</button>
     <a class="lb-dl" id="lbDl" href="#">Download</a>
@@ -258,6 +269,43 @@ let lbIndex = 0;
 const seenIds = new Set(JSON.parse(localStorage.getItem('mw-seen') || '[]'));
 let firstLoad = true;
 let adminKey = sessionStorage.getItem('mw-admin') || '';
+const EMOJIS = ['❤️','🎉','👏','🔥','😍'];
+let reactionCounts = {};
+let myReactions = JSON.parse(localStorage.getItem('mw-my-reactions') || '{}');
+let visitorId = localStorage.getItem('mw-visitor') || '';
+if(!visitorId){ visitorId = (crypto.randomUUID ? crypto.randomUUID() : 'v'+Date.now()+Math.random().toString(16).slice(2)); localStorage.setItem('mw-visitor', visitorId); }
+async function react(postId, emoji){
+  try{
+    const res = await fetch('/api/reactions', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({post_id:postId, visitor_id:visitorId, emoji}) });
+    const data = await res.json();
+    if(!res.ok) throw new Error(data.error || 'Reaction failed');
+    reactionCounts = data.reactions || {};
+    if(data.mine) myReactions[postId] = data.mine; else delete myReactions[postId];
+    localStorage.setItem('mw-my-reactions', JSON.stringify(myReactions));
+    renderWall();
+    if(lb.classList.contains('open')) renderLbReactions();
+  }catch(e){ toast(e.message); }
+}
+function reactionRow(postId){
+  const row=document.createElement('div'); row.className='reactions';
+  for(const e of EMOJIS){
+    const n = (reactionCounts[postId] && reactionCounts[postId][e]) || 0;
+    const b=document.createElement('button'); b.type='button';
+    b.setAttribute('aria-label','React '+e);
+    if(myReactions[postId]===e) b.classList.add('mine');
+    b.innerHTML = e + (n ? ' <b>'+n+'</b>' : '');
+    b.addEventListener('click', ev => { ev.stopPropagation(); react(postId, e); });
+    row.appendChild(b);
+  }
+  return row;
+}
+function renderLbReactions(){
+  const photos=photoItems(); const p=photos[lbIndex]; const holder=document.getElementById('lbReactions');
+  holder.textContent=''; if(!p) return;
+  const row=reactionRow(p.id);
+  while(row.firstChild) holder.appendChild(row.firstChild);
+}
+
 async function adminCall(method, body){
   const res = await fetch('/api/admin', { method, headers:{'Content-Type':'application/json','x-admin-key':adminKey}, body: body?JSON.stringify(body):undefined });
   const data = await res.json().catch(()=>({}));
@@ -398,10 +446,12 @@ async function fetchImage(id) {
 
 async function loadWall() {
   try {
-    const [photoRes, wishRes] = await Promise.all([
+    const [photoRes, wishRes, reactRes] = await Promise.all([
       fetch('/api/photos', { cache: 'no-store' }),
-      fetch('/api/wishes', { cache: 'no-store' })
+      fetch('/api/wishes', { cache: 'no-store' }),
+      fetch('/api/reactions', { cache: 'no-store' }).catch(() => null)
     ]);
+    if (reactRes && reactRes.ok) reactionCounts = (await reactRes.json()).reactions || {};
     const photos = (await photoRes.json()).photos || [];
     const wishes = (await wishRes.json()).wishes || [];
     document.getElementById('statPhotos').textContent = photos.length;
@@ -433,7 +483,7 @@ function renderWall() {
         from.textContent = item.name ? '— ' + item.name : '— A friend';
         if (!seenIds.has(item.id)) { card.classList.add('new'); const b=document.createElement('span'); b.className='new-badge'; b.textContent='NEW'; from.appendChild(b); }
         const when = document.createElement('div'); when.className='when'; when.textContent = timeAgo(item.created_at);
-        card.appendChild(msg); card.appendChild(from); card.appendChild(when); if(adminKey) card.appendChild(adminButtons(item)); grid.appendChild(card);
+        card.appendChild(msg); card.appendChild(from); card.appendChild(when); card.appendChild(reactionRow(item.id)); if(adminKey) card.appendChild(adminButtons(item)); grid.appendChild(card);
         continue;
       }
       const p = item;
@@ -479,7 +529,7 @@ function renderWall() {
           dl.textContent = 'Try again';
         }
       });
-      meta.appendChild(dl); if(adminKey) meta.appendChild(adminButtons(p));
+      meta.appendChild(reactionRow(p.id)); meta.appendChild(dl); if(adminKey) meta.appendChild(adminButtons(p));
       card.appendChild(img);
       card.appendChild(meta);
       grid.appendChild(card);
@@ -549,6 +599,7 @@ async function showLightbox(){ const photos=photoItems(); const p=photos[lbIndex
   document.getElementById('lbImg').src=await fetchImage(p.id);
   document.getElementById('lbWho').textContent=(p.name?'From '+p.name:'From a friend')+'  ·  '+(lbIndex+1)+' of '+photos.length;
   document.getElementById('lbWhen').textContent=timeAgo(p.created_at);
+  renderLbReactions();
   const dl=document.getElementById('lbDl'); dl.href=await fetchImage(p.id); dl.download='mitchelle-graduation-'+p.id.slice(0,8)+'.jpg';
 }
 function closeLightbox(){ lb.classList.remove('open'); document.body.style.overflow=''; if(lbReturnFocus) lbReturnFocus.focus(); }
