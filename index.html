@@ -488,6 +488,51 @@
   .rec-bars span{ width:4px; border-radius:2px; background:#2d88ff; height:8px; transition:height .08s linear; }
   .composer-icon:active{ transform:scale(.9); }
   @media (prefers-reduced-motion: reduce){ .gif-skel{ animation:none; } }
+
+  /* Premium pass Dec 13 2026 */
+  :root{ --gold:#c9973f; --gold-2:#e8c884; --ink-2:#16222f; }
+  body{ background:
+    radial-gradient(900px 500px at 85% -5%, rgba(201,151,63,.14), transparent 60%),
+    radial-gradient(700px 420px at -10% 22%, rgba(36,51,68,.08), transparent 55%),
+    #f6f2ea; }
+  h1,h2,.stat b,.brand b{ font-family:Georgia,'Times New Roman',serif; letter-spacing:-.01em; }
+  .topbar{ background:rgba(250,247,241,.82); backdrop-filter:blur(16px) saturate(1.4); -webkit-backdrop-filter:blur(16px) saturate(1.4); border-bottom:1px solid rgba(201,151,63,.25); }
+  .logo{ background:linear-gradient(145deg,#2c3f55,#16222f); box-shadow:inset 0 0 0 2px var(--gold),0 6px 16px rgba(22,34,47,.3); font-family:Georgia,serif; }
+  .tabs a.active{ background:linear-gradient(145deg,#2c3f55,#16222f); box-shadow:0 8px 20px rgba(22,34,47,.28); }
+  .hero{ background:
+    radial-gradient(560px 320px at 88% 0%, rgba(232,200,132,.32), transparent 60%),
+    radial-gradient(420px 300px at 0% 110%, rgba(201,151,63,.22), transparent 55%),
+    linear-gradient(150deg,#1b2a3c 0%,#243344 55%,#31261a 125%);
+    border:1px solid rgba(232,200,132,.35);
+    box-shadow:0 30px 70px rgba(22,34,47,.38), inset 0 1px 0 rgba(255,255,255,.14);
+    border-radius:28px; }
+  .hero::before{ content:""; position:absolute; inset:10px; border:1px solid rgba(232,200,132,.28); border-radius:20px; pointer-events:none; }
+  .eyebrow{ color:var(--gold-2); letter-spacing:.22em; }
+  header h1{ font-weight:600; }
+  header h1::after{ content:""; display:block; width:72px; height:3px; margin-top:18px; border-radius:2px; background:linear-gradient(90deg,var(--gold),var(--gold-2),transparent); }
+  .hero-actions .gold{ background:linear-gradient(145deg,#d9a84e,#b57f2c); box-shadow:0 12px 28px rgba(181,127,44,.45), inset 0 1px 0 rgba(255,255,255,.35); }
+  .hero-actions .ghost{ backdrop-filter:blur(8px); }
+  .stat{ background:linear-gradient(160deg,#fff,#fbf6ec); border:1px solid rgba(201,151,63,.3); box-shadow:0 14px 34px rgba(36,51,68,.09); }
+  .stat b{ background:linear-gradient(120deg,#243344,#8a6420); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .upload-card,.wish-card{ border:1px solid rgba(201,151,63,.3); box-shadow:0 24px 55px rgba(36,51,68,.13); border-radius:24px; }
+  input[type="text"],textarea{ border-radius:14px; background:#fdfaf4; }
+  input[type="file"]{ border-color:rgba(201,151,63,.55); background:linear-gradient(160deg,#fdf8ee,#f7ecd9); border-radius:16px; }
+  button.primary{ background:linear-gradient(145deg,#2c3f55,#16222f); box-shadow:0 14px 30px rgba(22,34,47,.32); border-radius:16px; }
+  .card,.wish{ border:1px solid rgba(36,51,68,.07); box-shadow:0 16px 40px rgba(36,51,68,.11); border-radius:22px; }
+  @media (hover:hover) and (pointer:fine){
+    .card:hover,.wish:hover{ transform:translateY(-4px); box-shadow:0 26px 55px rgba(36,51,68,.18); }
+  }
+  .wish{ border-top:0; position:relative; }
+  .wish::before{ content:"\201C"; position:absolute; top:2px; right:16px; font-family:Georgia,serif; font-size:64px; color:rgba(201,151,63,.28); line-height:1; }
+  .wish .msg{ font-family:Georgia,serif; font-size:17.5px; }
+  .filters button{ box-shadow:0 8px 22px rgba(36,51,68,.09); border-color:rgba(201,151,63,.35); }
+  .filters button.active{ background:linear-gradient(145deg,#2c3f55,#16222f); border-color:transparent; box-shadow:0 10px 24px rgba(22,34,47,.3); }
+  .fab{ background:linear-gradient(145deg,#d9a84e,#b57f2c); box-shadow:0 16px 36px rgba(181,127,44,.5); }
+  .toast{ background:linear-gradient(145deg,#2c3f55,#16222f); border:1px solid rgba(232,200,132,.4); box-shadow:0 18px 44px rgba(0,0,0,.35); border-radius:16px; }
+  footer{ letter-spacing:.02em; }
+  .wall-head h2{ font-weight:600; }
+  .count-pill{ background:linear-gradient(145deg,#f3e7d7,#e9d9bd); color:#6d4d15; }
+  ::selection{ background:rgba(201,151,63,.35); }
 </style>
 </head>
 <body>
