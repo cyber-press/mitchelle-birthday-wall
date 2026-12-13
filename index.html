@@ -166,6 +166,25 @@
   .lb-reactions button{ background:rgba(255,255,255,.12); border-color:rgba(255,255,255,.3); }
   .lb-reactions button b{ color:#fff; }
   .lb-reactions button.mine{ background:var(--accent); border-color:var(--accent); }
+
+  /* Clean reactions: counts + one React button, emojis expand on tap */
+  .reactions{ align-items:center; }
+  .react-summary{ display:inline-flex; align-items:center; gap:6px; font-size:15px; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .react-summary .chip{ background:#f7f2e9; border:1px solid var(--line); border-radius:999px; padding:5px 10px; font-size:14px; }
+  .react-summary .chip b{ color:var(--ink); font-size:13px; }
+  .react-btn{ padding:9px 16px; border-radius:999px; border:1.5px solid var(--line); background:#fff; color:var(--ink); font-weight:800; font-size:14px; cursor:pointer; font-family:inherit; min-height:40px; }
+  .react-btn.mine{ background:var(--accent-soft); border-color:var(--accent); color:var(--accent); }
+  .react-picker{ display:none; gap:4px; background:#fff; border:1px solid var(--line); border-radius:999px; padding:5px 8px; box-shadow:0 8px 24px rgba(36,51,68,.16); }
+  .react-picker.open{ display:inline-flex; animation:pickerIn .18s var(--ease-out) both; }
+  @keyframes pickerIn{ from{ opacity:0; transform:scale(.92) translateY(4px);} to{ opacity:1; transform:none;} }
+  .react-picker button{ border:0; background:none; font-size:22px; cursor:pointer; padding:6px; min-width:42px; min-height:42px; border-radius:50%; transition:transform .12s var(--ease-out); }
+  .react-picker button:hover{ transform:scale(1.25); }
+  .react-picker button.mine{ background:var(--accent-soft); }
+  .lb-reactions .react-btn{ background:rgba(255,255,255,.14); color:#fff; border-color:rgba(255,255,255,.35); }
+  .lb-reactions .react-summary{ color:#e5dfd7; }
+  .lb-reactions .react-summary .chip{ background:rgba(255,255,255,.14); border-color:rgba(255,255,255,.3); color:#fff; }
+  .lb-reactions .react-summary .chip b{ color:#fff; }
+  @media (prefers-reduced-motion: reduce){ .react-picker.open{ animation:none; } }
 </style>
 </head>
 <body>
@@ -288,17 +307,39 @@ async function react(postId, emoji){
 }
 function reactionRow(postId){
   const row=document.createElement('div'); row.className='reactions';
-  for(const e of EMOJIS){
-    const n = (reactionCounts[postId] && reactionCounts[postId][e]) || 0;
-    const b=document.createElement('button'); b.type='button';
-    b.setAttribute('aria-label','React '+e);
-    if(myReactions[postId]===e) b.classList.add('mine');
-    b.innerHTML = e + (n ? ' <b>'+n+'</b>' : '');
-    b.addEventListener('click', ev => { ev.stopPropagation(); react(postId, e); });
-    row.appendChild(b);
+  const counts = reactionCounts[postId] || {};
+  const given = EMOJIS.filter(e => counts[e]);
+  if(given.length){
+    const sum=document.createElement('span'); sum.className='react-summary';
+    for(const e of given){
+      const chip=document.createElement('span'); chip.className='chip';
+      chip.innerHTML = e + ' <b>' + counts[e] + '</b>';
+      sum.appendChild(chip);
+    }
+    row.appendChild(sum);
   }
+  const btn=document.createElement('button'); btn.type='button'; btn.className='react-btn';
+  const mine = myReactions[postId];
+  btn.textContent = mine ? mine + ' Reacted' : 'React';
+  if(mine) btn.classList.add('mine');
+  btn.setAttribute('aria-label','React to this post');
+  const picker=document.createElement('span'); picker.className='react-picker';
+  for(const e of EMOJIS){
+    const b=document.createElement('button'); b.type='button'; b.textContent=e;
+    b.setAttribute('aria-label','React '+e);
+    if(mine===e) b.classList.add('mine');
+    b.addEventListener('click', ev => { ev.stopPropagation(); react(postId, e); });
+    picker.appendChild(b);
+  }
+  btn.addEventListener('click', ev => {
+    ev.stopPropagation();
+    document.querySelectorAll('.react-picker.open').forEach(x=>{ if(x!==picker) x.classList.remove('open'); });
+    picker.classList.toggle('open');
+  });
+  row.appendChild(btn); row.appendChild(picker);
   return row;
 }
+document.addEventListener('click', () => document.querySelectorAll('.react-picker.open').forEach(x=>x.classList.remove('open')));
 function renderLbReactions(){
   const photos=photoItems(); const p=photos[lbIndex]; const holder=document.getElementById('lbReactions');
   holder.textContent=''; if(!p) return;
