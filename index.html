@@ -417,6 +417,23 @@
   .fab.show{ opacity:1; pointer-events:auto; transform:none; }
   .stats{ margin-bottom:18px; }
   .stat{ padding:16px 20px; }
+
+  /* Wall head enhance */
+  .wall-head{ margin:14px 0 12px; align-items:center; }
+  .wall-head h2{ letter-spacing:-.02em; }
+  .filters{ position:sticky; top:118px; z-index:30; background:rgba(245,242,237,.92); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); padding:10px 0; margin:0 0 14px; align-items:center; }
+  .filters button{ display:inline-flex; align-items:center; gap:7px; box-shadow:0 4px 14px rgba(36,51,68,.07); }
+  .fcount{ background:#eef0f3; color:#4c5a6b; border-radius:999px; padding:2px 8px; font-size:13px; font-variant-numeric:tabular-nums; }
+  .filters button.active .fcount{ background:rgba(255,255,255,.22); color:#fff; }
+  .tool-btn svg{ width:19px; height:19px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  @media (max-width:640px){
+    .filters{ top:112px; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; padding-left:2px; padding-right:2px; }
+    .filters::-webkit-scrollbar{ display:none; }
+    .filters button{ flex:none; padding:11px 15px; }
+    .filters .spacer{ display:none; }
+    .tool-btn span{ display:none; }
+    .tool-btn{ padding:11px 14px !important; }
+  }
 </style>
 </head>
 <body>
@@ -477,12 +494,12 @@
   </div>
   <div class="admin-bar" id="adminBar"><b>🔐 Admin mode</b><span>You can edit or delete any photo or message.</span><span style="flex:1"></span><button id="adminPw">Change password</button><button id="adminExit">Exit admin</button></div>
   <div class="filters" id="filters">
-    <button data-filter="all" class="active">All</button>
-    <button data-filter="photo">Photos</button>
-    <button data-filter="wish">Messages</button>
+    <button data-filter="all" class="active">All <b class="fcount" id="fcAll"></b></button>
+    <button data-filter="photo">Photos <b class="fcount" id="fcPhoto"></b></button>
+    <button data-filter="wish">Messages <b class="fcount" id="fcWish"></b></button>
     <span class="spacer"></span>
-    <button id="shareLinkBtn">Copy wall link</button>
-    <button id="downloadAllBtn" class="gold">Download all photos</button>
+    <button id="shareLinkBtn" class="tool-btn" aria-label="Copy wall link"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 10a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg><span>Copy link</span></button>
+    <button id="downloadAllBtn" class="gold tool-btn" aria-label="Download all photos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M6.5 10.5 12 16l5.5-5.5"/><path d="M4 19h16"/></svg><span>Download all</span></button>
   </div>
   <div class="grid" id="grid"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
   <div class="empty" id="empty" style="display:none">Nothing on the wall yet. Be the first to share a photo or leave Mitchelle a congratulation message! 🎉</div>
@@ -957,7 +974,10 @@ async function loadWall() {
 function renderWall() {
     const items = wallItems.filter(x => activeFilter==='all' || x.kind===activeFilter);
     const label = activeFilter==='photo' ? ' photos' : activeFilter==='wish' ? ' messages' : (items.length===1 ? ' post' : ' posts');
-    countEl.textContent = items.length ? items.length + label + ' shared with love' : '';
+    countEl.textContent = '';
+    document.getElementById('fcAll').textContent = wallItems.length;
+    document.getElementById('fcPhoto').textContent = wallItems.filter(x=>x.kind==='photo').length;
+    document.getElementById('fcWish').textContent = wallItems.filter(x=>x.kind==='wish').length;
     document.getElementById('downloadAllBtn').style.display = activeFilter==='wish' ? 'none' : '';
     empty.style.display = items.length ? 'none' : 'block';
     empty.textContent = wallItems.length ? 'Nothing here yet in this view.' : 'Nothing on the wall yet. Be the first to share a photo or leave Mitchelle a congratulation message! 🎉';
@@ -1067,7 +1087,7 @@ document.getElementById('downloadAllBtn').addEventListener('click', async (e) =>
   for(const p of photos){ btn.textContent='Downloading '+(++n)+' of '+photos.length+'...';
     try{ const src=await fetchImage(p.id); const a=document.createElement('a'); a.href=src; a.download='mitchelle-graduation-'+p.id.slice(0,8)+'.jpg'; document.body.appendChild(a); a.click(); a.remove(); await new Promise(r=>setTimeout(r,450)); }catch{}
   }
-  btn.textContent='Download all photos'; btn.disabled=false; toast('⬇ '+photos.length+' photos sent to your downloads');
+  btn.querySelector('span').textContent='Download all'; btn.disabled=false; toast('⬇ '+photos.length+' photos sent to your downloads');
 });
 document.getElementById('filters').addEventListener('click', e => {
   const b=e.target.closest('button[data-filter]'); if(!b) return;
