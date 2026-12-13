@@ -266,6 +266,31 @@
     .react-picker button{ opacity:1; }
     .react-picker.open button, .emoji-burst{ animation:none; }
   }
+
+  /* Modern pass */
+  body{ background:linear-gradient(180deg,#f8f4ec 0%,#f3eee4 55%,#efe8da 100%); }
+  .topbar{ backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); background:rgba(245,242,237,.82); border-bottom:1px solid rgba(36,51,68,.07); }
+  .hero{ border-radius:28px; box-shadow:0 24px 50px rgba(36,51,68,.22); }
+  .card{ border-radius:24px; border:1px solid rgba(36,51,68,.06); box-shadow:0 10px 30px rgba(36,51,68,.08); overflow:hidden; transition:transform .25s var(--ease-out), box-shadow .25s var(--ease-out); }
+  @media (hover:hover){ .card:hover{ transform:translateY(-4px); box-shadow:0 20px 44px rgba(36,51,68,.14); } }
+  .card img.photo{ border-radius:0; }
+  .meta{ padding:16px 18px 18px; }
+  .who{ font-size:16px; letter-spacing:-.01em; }
+  .when{ font-size:13px; }
+  .reactions{ border-top:1px solid rgba(36,51,68,.07); padding-top:14px; margin-top:14px; gap:10px; }
+  .icon-btn{ border:0; background:#f4efe5; width:48px; height:48px; transition:transform .15s var(--ease-out), background .15s; }
+  .icon-btn:hover{ background:#ece3d2; }
+  .icon-btn:active{ transform:scale(.92); }
+  .icon-btn svg{ width:24px; height:24px; stroke-width:1.7; }
+  .stat{ border-radius:20px; border:1px solid rgba(36,51,68,.06); box-shadow:0 8px 24px rgba(36,51,68,.06); }
+  .panel{ border-radius:24px; border:1px solid rgba(36,51,68,.06); box-shadow:0 10px 30px rgba(36,51,68,.07); }
+  .tabs button, .filters button{ border-radius:999px; }
+  input, textarea{ border-radius:16px !important; }
+  .gold, .navy{ border-radius:999px; }
+  .sheet{ border-radius:28px 28px 0 0; }
+  .comment .bubble{ background:#f4efe5; border-radius:18px; }
+  .fab{ box-shadow:0 16px 36px rgba(36,51,68,.3); }
+  @media (prefers-reduced-motion: reduce){ .card{ transition:none; } }
 </style>
 </head>
 <body>
