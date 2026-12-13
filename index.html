@@ -1168,16 +1168,6 @@ document.getElementById('shareLinkBtn').addEventListener('click', async () => {
   if(navigator.share){ try{ await navigator.share({title:"Mitchelle's Graduation Wall",text,url}); }catch{} }
   else { try{ await navigator.clipboard.writeText(text+' '+url); toast('🔗 Link copied, paste it anywhere to share'); }catch{ toast(url); } }
 });
-document.getElementById('downloadAllBtn').addEventListener('click', async (e) => {
-  const photos=wallItems.filter(x=>x.kind==='photo');
-  if(!photos.length){ toast('No photos on the wall yet'); return; }
-  const btn=e.currentTarget; btn.disabled=true;
-  let n=0;
-  for(const p of photos){ btn.textContent='Downloading '+(++n)+' of '+photos.length+'...';
-    try{ const src=await fetchImage(p.id); const a=document.createElement('a'); a.href=src; a.download='mitchelle-graduation-'+p.id.slice(0,8)+'.jpg'; document.body.appendChild(a); a.click(); a.remove(); await new Promise(r=>setTimeout(r,450)); }catch{}
-  }
-  btn.querySelector('span').textContent='Download all'; btn.disabled=false; toast('⬇ '+photos.length+' photos sent to your downloads');
-});
 document.getElementById('filters').addEventListener('click', e => {
   const b=e.target.closest('button[data-filter]'); if(!b) return;
   activeFilter=b.dataset.filter;
