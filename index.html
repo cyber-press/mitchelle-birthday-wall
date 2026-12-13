@@ -236,6 +236,36 @@
   .react-picker button{ font-size:34px; min-width:54px; min-height:54px; padding:6px; }
   .react-picker button:hover, .react-picker button:active{ transform:scale(1.3) translateY(-6px); }
   .icon-btn{ -webkit-touch-callout:none; user-select:none; touch-action:manipulation; }
+
+  /* Animated reaction emojis, Facebook style */
+  .react-picker.open{ animation:pickerIn .2s var(--ease-out) both; }
+  .react-picker button{ opacity:0; }
+  .react-picker.open button{ animation:emojiPop .45s cubic-bezier(.34,1.8,.5,1) both; }
+  .react-picker.open button:nth-child(1){ animation-delay:.02s; }
+  .react-picker.open button:nth-child(2){ animation-delay:.07s; }
+  .react-picker.open button:nth-child(3){ animation-delay:.12s; }
+  .react-picker.open button:nth-child(4){ animation-delay:.17s; }
+  .react-picker.open button:nth-child(5){ animation-delay:.22s; }
+  .react-picker.open button:nth-child(6){ animation-delay:.27s; }
+  .react-picker.open button:nth-child(7){ animation-delay:.32s; }
+  @keyframes emojiPop{
+    0%{ opacity:0; transform:translateY(26px) scale(.3) rotate(-14deg); }
+    60%{ opacity:1; transform:translateY(-10px) scale(1.22) rotate(6deg); }
+    100%{ opacity:1; transform:translateY(0) scale(1) rotate(0); }
+  }
+  .react-picker button:hover, .react-picker button:active{ transform:scale(1.35) translateY(-8px) !important; }
+  .quick-emojis button{ transition:transform .15s var(--ease-out); }
+  .quick-emojis button:hover, .quick-emojis button:active{ transform:scale(1.3) translateY(-4px); }
+  .emoji-burst{ position:fixed; z-index:90; font-size:44px; pointer-events:none; animation:burstFly .9s var(--ease-out) both; }
+  @keyframes burstFly{
+    0%{ opacity:0; transform:translate(-50%,-50%) scale(.4); }
+    35%{ opacity:1; transform:translate(-50%,-90%) scale(1.35) rotate(-8deg); }
+    100%{ opacity:0; transform:translate(-50%,-190%) scale(1) rotate(8deg); }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .react-picker button{ opacity:1; }
+    .react-picker.open button, .emoji-burst{ animation:none; }
+  }
 </style>
 </head>
 <body>
@@ -538,7 +568,13 @@ function reactionRow(postId){
     const b=document.createElement('button'); b.type='button'; b.textContent=e;
     b.setAttribute('aria-label','React '+e);
     if(mine===e) b.classList.add('mine');
-    b.addEventListener('click', ev => { ev.stopPropagation(); react(postId, e); });
+    b.addEventListener('click', ev => {
+      ev.stopPropagation();
+      const burst=document.createElement('div'); burst.className='emoji-burst'; burst.textContent=e;
+      burst.style.left=ev.clientX+'px'; burst.style.top=ev.clientY+'px';
+      document.body.appendChild(burst); setTimeout(()=>burst.remove(), 950);
+      react(postId, e);
+    });
     picker.appendChild(b);
   }
   let pressTimer=null, longPressed=false;
